@@ -537,218 +537,80 @@ def admin_wekings_login():
 
 EVENTS_ADMIN_HTML = r"""
 <!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Wekings — События участка</title>
-<link rel="icon" href="/static/favicon.ico?v=41" sizes="any">
-<link rel="icon" href="/static/favicon.svg?v=41" type="image/svg+xml">
-<link rel="stylesheet" href="/static/style.css?v=97">
+<title>WEKINGS — Анализ событий</title><link rel="stylesheet" href="/static/style.css?v=98">
 <style>
-.admin-events-page{max-width:1280px;margin:0 auto;padding:28px 22px 50px}
-.admin-events-page .site-header{margin-bottom:18px}
-.admin-events-title{display:flex;align-items:center;justify-content:space-between;gap:16px;margin:8px 0 14px}
-.admin-events-title h2{font-family:Georgia,'Times New Roman',serif;font-size:28px;margin:0;color:#f5ead0}
-.admin-events-title .gold-mark{font-size:28px}
-.admin-events-note{color:#9e9a91;font-size:13px;margin:0 0 14px}
-.admin-events-links{margin-bottom:14px}.admin-events-links a{color:#d9b95b}
-.admin-box{background:#10100f;border:1px solid #5c461c;border-radius:14px;padding:14px 16px;margin:12px 0;box-shadow:0 8px 25px rgba(0,0,0,.25)}
-.admin-form{display:grid;grid-template-columns:220px 170px 230px 1fr auto;gap:12px;align-items:end}
-.admin-form label{display:flex;flex-direction:column;gap:6px;color:#aaa39a;font-size:12px}
-.admin-form input{height:42px;padding:9px 12px;border-radius:8px;border:1px solid #57451f;background:#171614;color:#f5f1e8;font-size:14px}
-.admin-primary,.admin-print{height:42px;border-radius:8px;border:1px solid #9a7725;color:#16120a;font-weight:800;cursor:pointer}
-.admin-primary{background:linear-gradient(#e7c765,#b98b2c);padding:0 18px}
-.admin-print{background:#171614;color:#e5c45d;padding:0 14px}
-.admin-stats{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:12px}
-.admin-stat{background:#171614;border:1px solid #2d281d;border-radius:8px;padding:9px 11px;color:#b7b0a5;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.admin-stat b{color:#f3e8cc;font-size:14px}
-.admin-section-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px}
-.admin-section-head h3{margin:0;color:#f2e6ca;font-size:19px;font-family:Georgia,'Times New Roman',serif}
-.admin-summary{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin-bottom:13px}
-.admin-summary .admin-stat span{display:block;color:#8f887d;font-size:11px;margin-bottom:4px}.admin-summary .admin-stat b{font-size:15px}
-.event-list{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:repeat(30,auto);grid-auto-flow:column;column-gap:22px;min-width:0}
-.event{border-top:1px solid #2b281f;padding:6px 0;min-width:0}.event:nth-child(-n+3){border-top:0}
-.event-line{display:grid;grid-template-columns:28px 105px minmax(0,1fr);gap:7px;align-items:center;font-size:12px;line-height:1.15;white-space:nowrap}
-.num{color:#857f75;text-align:center}.when{color:#d5b34e;font-weight:700}.text{overflow:hidden;text-overflow:ellipsis;color:#e2ddd3}.culture{font-weight:700}.culture.luk{color:#72d66f}.culture.morkov{color:#e77a43}.culture.kukuruza{color:#e3c34f}
-.err{color:#ef786d}.empty{padding:12px 0;color:#918b81}
-@media(max-width:900px){.admin-form{grid-template-columns:1fr 1fr}.admin-form .admin-primary{grid-column:1/-1}.admin-stats,.admin-summary{grid-template-columns:repeat(2,1fr)}.event-list{grid-template-columns:1fr;grid-template-rows:none;grid-auto-flow:row}.event:nth-child(-n+3){border-top:1px solid #2b281f}.event:first-child{border-top:0}}
-@media(max-width:600px){.admin-events-page{padding:18px 12px}.admin-form{grid-template-columns:1fr}.admin-form .admin-primary{grid-column:auto}.admin-stats,.admin-summary{grid-template-columns:1fr}.event-line{grid-template-columns:25px 90px minmax(0,1fr);font-size:11px}}
-@media print{
- @page{size:A4 landscape;margin:6mm}
- body{background:#fff!important;color:#111!important}.admin-events-page{max-width:none;padding:0}.site-header,.admin-events-title,.admin-events-note,.admin-events-links,.admin-form,.admin-print{display:none!important}
- .admin-box{background:#fff!important;border:1px solid #aaa!important;border-radius:0!important;box-shadow:none!important;margin:2mm 0!important;padding:2.5mm!important}
- .admin-stats,.admin-summary{gap:2mm}.admin-stat{background:#f5f5f5!important;color:#111!important;border:1px solid #ccc!important;padding:1.7mm!important;font-size:7px}.admin-stat b,.admin-summary .admin-stat b{color:#111!important;font-size:9px}.admin-summary .admin-stat span{color:#555!important;font-size:7px;margin-bottom:1mm}
- .admin-section-head h3{font-size:10px;color:#111!important}.event-list{grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(30,auto);grid-auto-flow:column;column-gap:5mm}.event{padding:1.1mm 0;border-top:1px solid #ddd!important}.event:nth-child(-n+3){border-top:0!important}.event-line{grid-template-columns:6mm 22mm minmax(0,1fr);gap:1mm;font-size:6.8px}.when,.num,.text,.culture{color:#111!important}
-}
-</style></head><body class="dark">
-<main class="page admin-events-page">
-<header class="site-header">
-  <img class="site-mark" src="/static/wekings-gold.svg" alt="">
-  <div class="site-heading"><p class="brand">WEKINGS</p><h1>Wekings Статистика</h1><p class="status"><i></i><span>Проверка событий игрока</span></p></div>
-  <a href="/" class="today-badge">На сайт</a>
-</header>
-<div class="admin-events-title"><h2>📋 Проверка событий «Участок»</h2><span class="gold-mark">🌱</span></div>
-<p class="admin-events-note">Сбор идёт напрямую из раздела <b>Прочее</b>. Загружаются только события «Участок» за последние выбранные дни.</p>
+.admin-events-page{max-width:1280px;margin:0 auto;padding:28px 22px 50px}.admin-events-title{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:8px 0 14px}.admin-events-title h2{font: bold 28px Georgia;color:#f5ead0;margin:0}.admin-events-note{color:#9e9a91;font-size:13px}.admin-events-links{margin-bottom:14px}.admin-events-links a{color:#d9b95b}.admin-box{background:#10100f;border:1px solid #5c461c;border-radius:14px;padding:14px 16px;margin:12px 0}.admin-form{display:flex;align-items:end;gap:12px;flex-wrap:wrap}.admin-form label{display:flex;flex-direction:column;gap:6px;color:#aaa;font-size:12px}.admin-form input{height:42px;padding:9px 12px;border-radius:8px;border:1px solid #57451f;background:#171614;color:#f5f1e8;font-size:14px}.admin-primary,.admin-print{height:42px;border-radius:8px;border:1px solid #9a7725;font-weight:800;cursor:pointer}.admin-primary{background:linear-gradient(#e7c765,#b98b2c);padding:0 18px;color:#16120a}.admin-print{background:#171614;color:#e5c45d;padding:0 14px}.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}.stat{background:#171614;border:1px solid #2d281d;border-radius:9px;padding:10px;color:#b7b0a5;font-size:12px}.stat b{display:block;color:#f3e8cc;font-size:17px;margin-top:4px}.err{color:#ef786d}.muted{color:#9e9a91}.event-row{border-top:1px solid #302a20;padding:7px 0;font-size:12px;color:#ddd}.event-row:first-child{border-top:0}@media(max-width:850px){.grid{grid-template-columns:repeat(2,1fr)}}@media(max-width:600px){.admin-events-page{padding:18px 12px}.grid{grid-template-columns:1fr}.admin-form{display:grid;grid-template-columns:1fr}.admin-events-title h2{font-size:22px}}
+@media print{@page{size:A4;margin:8mm}body{background:#fff!important;color:#111!important}.admin-events-links,.admin-events-note,.admin-form,.site-header,.admin-print{display:none!important}.admin-box,.stat{background:white!important;color:#111!important;border-color:#ccc!important}.stat b{color:#111!important}}
+</style></head><body class="dark"><main class="page admin-events-page">
+<header class="site-header"><img class="site-mark" src="/static/wekings-gold.svg" alt=""><div class="site-heading"><p class="brand">WEKINGS</p><h1>Wekings Статистика</h1><p class="status"><i></i><span>Анализ событий авторизованного персонажа</span></p></div><a href="/" class="today-badge">На сайт</a></header>
+<div class="admin-events-title"><h2>📊 Анализ событий персонажа</h2><span>⚔️</span></div><p class="admin-events-note">Сбор из журнала событий WEKINGS через сохранённую авторизацию. ID вручную вводить не требуется.</p>
 <p class="admin-events-links"><a href="/">← На сайт статистики</a> &nbsp; <a href="/admin/wekings-login">Авторизация WEKINGS</a> &nbsp; <a href="/admin/wekings-arena">⚔️ Арена</a> &nbsp; <a href="/admin/db-usage">🗄️ База данных</a></p>
-<div class="admin-box">
-<form method="post" action="/admin/wekings-events/collect" class="admin-form">
-<label>ID игрока<input name="player_id" type="number" min="1" required value="{{ player_id or '' }}"></label>
-<label>Дней<input name="days" type="number" min="1" max="7" value="{{ days or 3 }}"></label>
-<button class="admin-primary" type="submit">🚀 Собрать события</button><div></div>
-<button class="admin-print" type="button" onclick="window.print()">🖨 Печать A4</button>
-</form>
-{% if error %}<p class="err">{{ error }}</p>{% endif %}
-{% if result %}<div class="admin-stats"><div class="admin-stat">Игрок: <b>{{ result.nickname }}</b> (ID {{ result.player_id }})</div><div class="admin-stat">Страниц: <b>{{ result.pages }}</b></div><div class="admin-stat">Найдено: <b>{{ result.count }}</b></div><div class="admin-stat">Новых: <b>{{ result.saved }}</b></div></div>{% endif %}
-</div>
-{% if events is not none %}<div class="admin-box">
-<div class="admin-section-head"><h3>🌱 Участок — сводная информация</h3></div>
-{% if events %}
-<div class="admin-summary">
-<div class="admin-stat"><span>Всего посадок</span><b>{{ events|length }}</b></div>
-<div class="admin-stat"><span>Период</span><b>{{ days }} дня</b></div>
-<div class="admin-stat"><span>Первое событие</span><b>{{ events[0].when_short }}</b></div>
-<div class="admin-stat"><span>Последнее событие</span><b>{{ events[-1].when_short }}</b></div>
-<div class="admin-stat"><span>Уникальных культур</span><b>{{ cultures_count }}</b></div>
-</div>
-<div class="admin-section-head"><h3>🌱 Список событий (от новых к старым)</h3></div>
-<div class="event-list">{% for e in events %}<div class="event"><div class="event-line"><span class="num">{{ loop.index }}</span><span class="when">{{ e.when_short }}</span><span class="text culture {% if 'Морковь' in e.text_short %}morkov{% elif 'Кукуруза' in e.text_short %}kukuruza{% elif 'Лук' in e.text_short %}luk{% endif %}">{{ e.text_short }}</span></div></div>{% endfor %}</div>
-{% else %}<p class="empty">За выбранный период событий «Участок» не найдено.</p>{% endif %}</div>{% endif %}
-</main></body></html>
-"""
+<div class="admin-box"><form method="post" action="/admin/wekings-events/collect" class="admin-form"><label>Период<select name="days"><option value="1" {{ 'selected' if days==1 else '' }}>24 часа</option><option value="3" {{ 'selected' if days==3 else '' }}>72 часа</option><option value="7" {{ 'selected' if days==7 else '' }}>7 дней</option></select></label><button class="admin-primary" type="submit">🚀 Сканировать события</button><button class="admin-print" type="button" onclick="window.print()">🖨 Печать A4</button></form>{% if error %}<p class="err">{{error}}</p>{% endif %}{% if result %}<p class="muted">Персонаж: <b>{{result.nickname or 'определён по сессии'}}</b> · ID {{result.player_id}} · Страниц арены: {{result.arena_pages}} · Участок: {{result.garden_count}} событий · Арена: {{result.arena_count}} событий</p>{% endif %}</div>
+{% if result %}<div class="grid"><div class="stat">События участка<b>{{result.garden_count}}</b></div><div class="stat">Атаки на арене<b>{{result.arena_count}}</b></div><div class="stat">Серебро в арене (выходящие)<b>{{result.silver_out}}</b></div><div class="stat">Серебро (входящие, отмеченные потерей)<b>{{result.silver_in}}</b></div><div class="stat">Кристаллы получено<b>{{result.crystals}}</b></div><div class="stat">Славы получено<b>{{result.glory}}</b></div></div>{% endif %}
+{% if garden_rows %}<div class="admin-box"><h3>🌱 Участок</h3>{% for e in garden_rows %}<div class="event-row">{{e.when}} — {{e.text}}</div>{% endfor %}</div>{% endif %}{% if arena_rows %}<div class="admin-box"><h3>⚔️ Арена</h3>{% for e in arena_rows %}<div class="event-row">{{e.when}} — {{e.text}} <span class="muted">({{e.silver}} серебра)</span></div>{% endfor %}</div>{% endif %}
+</main></body></html>"""
 
 
-
-ARENA_ADMIN_HTML = r"""
-<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Wekings — Арена</title>
-<link rel="icon" href="/static/favicon.ico?v=41" sizes="any"><link rel="icon" href="/static/favicon.svg?v=41" type="image/svg+xml">
-<link rel="stylesheet" href="/static/style.css?v=97">
-<style>
-.arena-page{max-width:1250px;margin:0 auto;padding:28px 22px 50px}.arena-page .site-header{margin-bottom:18px}
-.arena-title{display:flex;justify-content:space-between;align-items:center;margin:8px 0 8px}.arena-title h2{font:28px Georgia,serif;color:#f5ead0;margin:0}.arena-note{color:#9e9a91;font-size:13px;margin:0 0 14px}.arena-links{margin-bottom:14px}.arena-links a{color:#d9b95b}
-.arena-box{background:#10100f;border:1px solid #5c461c;border-radius:14px;padding:14px 16px;margin:12px 0;box-shadow:0 8px 25px rgba(0,0,0,.25)}
-.arena-form{display:grid;grid-template-columns:220px 170px auto 1fr;gap:12px;align-items:end}.arena-form label{display:flex;flex-direction:column;gap:6px;color:#aaa39a;font-size:12px}.arena-form input{height:42px;padding:9px 12px;border-radius:8px;border:1px solid #57451f;background:#171614;color:#f5f1e8;font-size:14px}.arena-primary{height:42px;border-radius:8px;border:1px solid #9a7725;color:#16120a;font-weight:800;cursor:pointer;background:linear-gradient(#e7c765,#b98b2c);padding:0 18px}
-.arena-summary{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}.arena-stat{background:#171614;border:1px solid #2d281d;border-radius:8px;padding:10px 11px;color:#aaa39a;font-size:12px}.arena-stat b{display:block;color:#f3e8cc;font-size:16px;margin-top:3px}.arena-section h3{font:19px Georgia,serif;color:#f2e6ca;margin:0 0 10px}.arena-table{width:100%;border-collapse:collapse;font-size:13px}.arena-table th{color:#9f8a55;text-align:left;padding:9px 7px;border-bottom:1px solid #4a3a20;white-space:nowrap}.arena-table td{padding:8px 7px;border-bottom:1px solid #25231e;color:#e5dfd4}.arena-table tr:hover{background:#171614}.out{color:#e7c765;font-weight:700}.in{color:#74c9ff;font-weight:700}.money{font-weight:700}.muted{color:#858078}.err{color:#ef786d}.empty{color:#918b81;padding:8px 0}.day-row td{background:#15130f;color:#d9b95b;font-weight:800;border-top:1px solid #5a431b}
-@media(max-width:900px){.arena-form{grid-template-columns:1fr 1fr}.arena-primary{grid-column:1/-1}.arena-summary{grid-template-columns:repeat(2,1fr)}.arena-table{font-size:12px;display:block;overflow-x:auto;white-space:nowrap}}
-@media(max-width:600px){.arena-page{padding:18px 12px}.arena-form{grid-template-columns:1fr}.arena-primary{grid-column:auto}.arena-summary{grid-template-columns:1fr}.arena-title h2{font-size:23px}}
-</style></head><body class="dark"><main class="page arena-page">
-<header class="site-header"><img class="site-mark" src="/static/wekings-gold.svg" alt=""><div class="site-heading"><p class="brand">WEKINGS</p><h1>Wekings Статистика</h1><p class="status"><i></i><span>Анализ событий арены</span></p></div><a href="/" class="today-badge">На сайт</a></header>
-<div class="arena-title"><h2>⚔️ Сражения на арене</h2><span>За выбранные календарные дни</span></div>
-<p class="arena-note">Одинаковый соперник за один день объединяется в одну строку: показывается количество нападений, сколько серебра и кристаллов украдено и сколько серебра потеряно.</p>
-<p class="arena-links"><a href="/">← На сайт статистики</a> &nbsp; <a href="/admin/wekings-events">🌱 Участок</a> &nbsp; <a href="/admin/wekings-login">Авторизация WEKINGS</a> &nbsp; <a href="/admin/db-usage">🗄️ База данных</a></p>
-<div class="arena-box"><form method="post" action="/admin/wekings-arena/collect" class="arena-form">
-<label>ID игрока<input name="player_id" type="number" min="1" required value="{{ player_id or '' }}"></label>
-<label>Дней<input name="days" type="number" min="1" max="7" value="{{ days or 3 }}"></label>
-<button class="arena-primary" type="submit">⚔️ Собрать арену</button><div></div></form>
-{% if error %}<p class="err">{{ error }}</p>{% endif %}
-{% if result %}<div class="arena-summary" style="margin-top:12px"><div class="arena-stat">Игрок<b>{{ result.nickname }} ({{ result.player_id }})</b></div><div class="arena-stat">Событий найдено<b>{{ result.count }}</b></div><div class="arena-stat">Новых сохранено<b>{{ result.saved }}</b></div><div class="arena-stat">Нападений игрока<b>{{ result.outgoing_count }}</b></div><div class="arena-stat">На игрока напали<b>{{ result.incoming_count }}</b></div></div>{% endif %}</div>
-{% if rows is not none %}<div class="arena-box arena-section"><h3>📊 Арена — по дням и соперникам</h3>
-{% if rows %}<table class="arena-table"><thead><tr><th>Дата</th><th>Соперник</th><th>Я нападал</th><th>Серебро украл</th><th>Кристаллы украл</th><th>Меня атаковали</th><th>Серебро потерял</th></tr></thead><tbody>
-{% for r in rows %}<tr><td>{{ r.date }}</td><td><b>{{ r.opponent }}</b></td><td class="out">{{ r.out_count or '—' }}</td><td class="money">{% if r.out_silver %}{{ "{:,.0f}".format(r.out_silver).replace(',', ' ') }}{% else %}—{% endif %}</td><td class="money">{% if r.out_crystals %}💎 {{ "{:,.0f}".format(r.out_crystals).replace(',', ' ') }}{% else %}—{% endif %}</td><td class="in">{{ r.in_count or '—' }}</td><td class="money">{% if r.in_silver %}{{ "{:,.0f}".format(r.in_silver).replace(',', ' ') }}{% else %}—{% endif %}</td></tr>{% endfor %}</tbody></table>
-{% else %}<p class="empty">Событий арены за выбранный период не найдено.</p>{% endif %}</div>{% endif %}
-{% if totals %}<div class="arena-box arena-section"><h3>📌 Итоги</h3><div class="arena-summary"><div class="arena-stat">Всего нападений<b>{{ totals.out_count }}</b></div><div class="arena-stat">Украдено серебра<b>{{ "{:,.0f}".format(totals.out_silver).replace(',', ' ') }}</b></div><div class="arena-stat">Украдено кристаллов<b>💎 {{ "{:,.0f}".format(totals.out_crystals).replace(',', ' ') }}</b></div><div class="arena-stat">Всего входящих атак<b>{{ totals.in_count }}</b></div><div class="arena-stat">Потеряно серебра<b>{{ "{:,.0f}".format(totals.in_silver).replace(',', ' ') }}</b></div><div class="arena-stat">Соперников<b>{{ totals.opponents }}</b></div></div></div>{% endif %}
-</main></body></html>
-"""
-
-@app.get("/admin/wekings-arena")
-def admin_wekings_arena():
-    denied = _admin_required()
-    if denied: return denied
-    return render_template_string(ARENA_ADMIN_HTML, player_id=request.args.get("player_id", ""), rows=None, totals=None, result=None, error=None, days=3)
-
-
-@app.post("/admin/wekings-arena/collect")
-def admin_wekings_arena_collect():
-    denied = _admin_required()
-    if denied: return denied
-    from scraper import fetch_arena_events
-    player_id = request.form.get("player_id", type=int)
-    days = max(1, min(7, request.form.get("days", 3, type=int) or 3))
-    if not player_id:
-        return render_template_string(ARENA_ADMIN_HTML, player_id="", rows=[], totals=None, result=None, error="Введите ID игрока", days=days)
+def _discover_authorized_player_id():
+    """Best-effort self-ID discovery from the authenticated game's pages."""
+    import requests
+    from scraper import _session, BASE_URL, TIMEOUT, api_auth_status
+    if not api_auth_status():
+        raise PermissionError("Нет активной авторизации WEKINGS. Сначала откройте /admin/wekings-login.")
+    s = _session(saved=True)
     try:
-        result = fetch_arena_events(player_id, days=days)
-        now = datetime.now(timezone.utc)
-        saved = 0
-        for item in result["events"]:
-            exists = ArenaEvent.query.filter_by(player_id=player_id, event_at=item["event_at"], opponent=item["opponent"], direction=item["direction"], text=item["text"]).first()
-            if exists:
-                continue
-            db.session.add(ArenaEvent(player_id=player_id, event_at=item["event_at"], opponent=item["opponent"], direction=item["direction"], silver=item.get("silver",0), crystals=item.get("crystals",0), glory=item.get("glory",0), text=item["text"], source_page=item["page"], collected_at=now))
-            saved += 1
-        db.session.commit()
-        cutoff = result["cutoff"]
-        rows_db = ArenaEvent.query.filter(ArenaEvent.player_id == player_id, ArenaEvent.event_at >= cutoff).order_by(ArenaEvent.event_at.desc()).all()
-        nickname = result.get("nickname") or "неизвестен"
-        # Один ряд = один календарный день + один соперник.
-        grouped = {}
-        tz = ZoneInfo("Europe/Chisinau")
-        for e in rows_db:
-            local = e.event_at.astimezone(tz)
-            key = (local.date(), e.opponent)
-            g = grouped.setdefault(key, {"date": local.strftime("%d.%m.%Y"), "date_obj": local.date(), "opponent": e.opponent, "out_count":0, "out_silver":0, "out_crystals":0, "in_count":0, "in_silver":0})
-            if e.direction == "outgoing":
-                g["out_count"] += 1; g["out_silver"] += int(e.silver or 0); g["out_crystals"] += int(e.crystals or 0)
-            else:
-                g["in_count"] += 1; g["in_silver"] += int(e.silver or 0)
-        rows = sorted(grouped.values(), key=lambda x: (x["date_obj"], x["opponent"]), reverse=True)
-        totals = {"out_count":sum(r["out_count"] for r in rows), "out_silver":sum(r["out_silver"] for r in rows), "out_crystals":sum(r["out_crystals"] for r in rows), "in_count":sum(r["in_count"] for r in rows), "in_silver":sum(r["in_silver"] for r in rows), "opponents":len({r["opponent"] for r in rows})}
-        result.update({"saved":saved,"nickname":nickname,"outgoing_count":sum(r["out_count"] for r in rows),"incoming_count":sum(r["in_count"] for r in rows)})
-        return render_template_string(ARENA_ADMIN_HTML, player_id=player_id, rows=rows, totals=totals, result=result, error=None, days=days)
-    except Exception as exc:
-        db.session.rollback()
-        app.logger.exception("Arena events collection failed for player %s", player_id)
-        return render_template_string(ARENA_ADMIN_HTML, player_id=player_id, rows=[], totals=None, result=None, error=str(exc)[:1000], days=days)
-
+        for path in ("/", "/profile", "/heroes", "/town", "/account"):
+            try:
+                r=s.get(BASE_URL+path,timeout=TIMEOUT,allow_redirects=True)
+                if r.status_code>=400 or "/login" in r.url: continue
+                soup=BeautifulSoup(r.text,"html.parser")
+                # Known-style profile/player links; avoid links to event history itself.
+                for a in soup.find_all("a",href=True):
+                    href=a["href"]
+                    m=re.search(r"(?:/hero(?:es)?/|/profile/|/user/|/player/)(\d+)(?:[/?#]|$)",href,re.I)
+                    if m: return int(m.group(1)), (a.get_text(" ",strip=True) or None)
+                # Profile pages may render a player ID as data attribute.
+                for attr in ("data-player-id","data-user-id"):
+                    node=soup.find(attrs={attr:True})
+                    if node and str(node.get(attr)).isdigit(): return int(node.get(attr)),None
+            except Exception: continue
+        raise RuntimeError("Сессия подтверждена, но ID персонажа не удалось определить автоматически на страницах игры. Не запускаю сбор с неверным ID.")
+    finally: s.close()
 
 @app.get("/admin/wekings-events")
 def admin_wekings_events():
     denied = _admin_required()
     if denied: return denied
-    return render_template_string(EVENTS_ADMIN_HTML, player_id=request.args.get("player_id", ""), events=None, analysis=None, result=None, error=None, days=3, cultures_count=0)
+    return render_template_string(EVENTS_ADMIN_HTML, days=3, error=None, result=None, garden_rows=[], arena_rows=[])
 
 @app.post("/admin/wekings-events/collect")
 def admin_wekings_events_collect():
     denied = _admin_required()
     if denied: return denied
-    from scraper import fetch_garden_events
-    player_id = request.form.get("player_id", type=int)
-    days = max(1, min(7, request.form.get("days", 3, type=int) or 3))
-    if not player_id:
-        return render_template_string(EVENTS_ADMIN_HTML, player_id="", events=[], analysis=None, result=None, error="Введите ID игрока")
+    days=max(1,min(7,request.form.get("days",3,type=int) or 3))
     try:
-        result = fetch_garden_events(player_id, days=days)
-        now = datetime.now(timezone.utc)
-        saved = 0
-        for item in result["events"]:
-            exists = GardenEvent.query.filter_by(player_id=player_id, event_at=item["event_at"], text=item["text"]).first()
-            if exists:
-                continue
-            db.session.add(GardenEvent(player_id=player_id, event_at=item["event_at"], title="Участок", text=item["text"], source_page=item["page"], collected_at=now))
-            saved += 1
+        from scraper import fetch_garden_events, fetch_arena_events
+        player_id, discovered_nickname = _discover_authorized_player_id()
+        garden=fetch_garden_events(player_id,days=days)
+        arena=fetch_arena_events(player_id,days=days)
+        now=datetime.now(timezone.utc); saved_g=saved_a=0
+        for item in garden["events"]:
+            if GardenEvent.query.filter_by(player_id=player_id,event_at=item["event_at"],text=item["text"]).first(): continue
+            db.session.add(GardenEvent(player_id=player_id,event_at=item["event_at"],title="Участок",text=item["text"],source_page=item["page"],collected_at=now));saved_g+=1
+        for item in arena["events"]:
+            if ArenaEvent.query.filter_by(player_id=player_id,event_at=item["event_at"],text=item["text"]).first(): continue
+            db.session.add(ArenaEvent(player_id=player_id,event_at=item["event_at"],opponent=item["opponent"],direction=item["direction"],silver=item["silver"],crystals=item["crystals"],glory=item["glory"],text=item["text"],source_page=item["page"],collected_at=now));saved_a+=1
         db.session.commit()
-        rows = GardenEvent.query.filter(GardenEvent.player_id == player_id, GardenEvent.event_at >= result["cutoff"]).order_by(GardenEvent.event_at.desc()).all()
-        result["saved"] = saved
-        result["count"] = len(result["events"])
-        player_obj = db.session.get(Player, player_id)
-        result["nickname"] = player_obj.nickname if player_obj else (result.get("nickname") or "неизвестен")
-        # Готовим компактный список: только номер, дата/время и культура.
-        ordered = list(reversed(rows))
-        events = []
-        for e in ordered:
-            local_dt = e.event_at.astimezone(ZoneInfo("Europe/Chisinau"))
-            text_short = re.sub(r"\s+", " ", e.text or "").strip()
-            text_short = re.sub(r"^Культура\s*[«\"]?([^»\"]+)[»\"]?.*$", r"\1", text_short, flags=re.I)
-            if len(text_short) > 46:
-                text_short = text_short[:43] + "…"
-            events.append({
-                "when_short": local_dt.strftime("%H:%M %d.%m.%y"),
-                "text_short": text_short,
-            })
-        events.reverse()
-        cultures_count = len({e["text_short"] for e in events if e["text_short"]})
-        return render_template_string(EVENTS_ADMIN_HTML, player_id=player_id, events=events, analysis=None, result=result, error=None, days=days, cultures_count=cultures_count)
+        garden_rows=GardenEvent.query.filter_by(player_id=player_id).filter(GardenEvent.event_at>=garden["cutoff"]).order_by(GardenEvent.event_at.desc()).limit(100).all()
+        arena_rows=ArenaEvent.query.filter_by(player_id=player_id).filter(ArenaEvent.event_at>=arena["cutoff"]).order_by(ArenaEvent.event_at.desc()).limit(150).all()
+        nickname=(db.session.get(Player,player_id).nickname if db.session.get(Player,player_id) else discovered_nickname or garden.get("nickname") or arena.get("nickname"))
+        result={"player_id":player_id,"nickname":nickname,"garden_count":len(garden["events"]),"arena_count":len(arena["events"]),"arena_pages":arena.get("pages",0),"silver_out":sum(e["silver"] for e in arena["events"] if e["direction"]=="outgoing"),"silver_in":sum(e["silver"] for e in arena["events"] if e["direction"]=="incoming"),"crystals":sum(e["crystals"] for e in arena["events"]),"glory":sum(e["glory"] for e in arena["events"]),"saved":saved_g+saved_a}
+        gr=[{"when":e.event_at.astimezone(ZoneInfo("Europe/Chisinau")).strftime("%H:%M %d.%m"),"text":e.text} for e in garden_rows]
+        ar=[{"when":e.event_at.astimezone(ZoneInfo("Europe/Chisinau")).strftime("%H:%M %d.%m"),"text":e.text,"silver":e.silver} for e in arena_rows]
+        return render_template_string(EVENTS_ADMIN_HTML,days=days,error=None,result=result,garden_rows=gr,arena_rows=ar)
     except Exception as exc:
-        db.session.rollback()
-        app.logger.exception("Garden events collection failed for player %s", player_id)
-        return render_template_string(EVENTS_ADMIN_HTML, player_id=player_id, events=[], analysis=None, result=None, error=str(exc)[:1000], days=days, cultures_count=0)
+        db.session.rollback();app.logger.exception("WEKINGS events report collection failed")
+        return render_template_string(EVENTS_ADMIN_HTML,days=days,error=str(exc)[:1000],result=None,garden_rows=[],arena_rows=[])
 
 
 @app.post("/admin/wekings-scan-now")
@@ -2886,36 +2748,3 @@ if os.getenv("SCAN_ENABLED", "true").lower() == "true":
 
 if __name__ == "__main__":
     app.run(host="0.0.0.0", port=int(os.getenv("PORT", "5000")), debug=True)
-
-
-PLAYER_REPORT_HTML = r"""
-<!doctype html><html lang=ru><head><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>Отчёт персонажа</title><link rel="stylesheet" href="/static/style.css?v=97"><style>
-.report{max-width:1100px;margin:auto;padding:20px}.rhead{display:flex;gap:10px;flex-wrap:wrap;align-items:center}.rform{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}.rform input,.rform select,.rform button{padding:9px;border-radius:8px}.cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.card{background:#171614;border:1px solid #39301f;border-radius:10px;padding:10px;min-width:0}.card h3{margin:0 0 8px;font-size:14px}.metric{display:flex;justify-content:space-between;gap:5px;font-size:12px;padding:3px 0;border-bottom:1px solid #29251e}.metric:last-child{border:0}.metric b{color:#f0dfb8}.small{font-size:11px;color:#999}.top3{margin-top:7px}.top3 div{display:flex;justify-content:space-between;font-size:12px;padding:3px 0}.pending{opacity:.65}.@media(max-width:700px){.cards{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:460px){.cards{grid-template-columns:1fr}.report{padding:12px}}
-</style></head><body class=dark><main class=report><header class=site-header><div class=site-heading><p class=brand>WEKINGS</p><h1>Компактный отчёт персонажа</h1></div></header><p><a href="/">← Сайт статистики</a> · <a href="/admin/wekings-arena">Сбор арены</a> · <a href="/admin/wekings-events">Участок</a></p>
-<form class=rform method=get><input name=player_id type=number min=1 placeholder="ID персонажа" value="{{pid or ''}}" required><select name=days><option value=1 {% if days==1 %}selected{% endif %}>24 часа</option><option value=3 {% if days==3 %}selected{% endif %}>72 часа</option><option value=7 {% if days==7 %}selected{% endif %}>7 дней</option></select><button>Показать</button></form>
-{% if pid %}<div class=cards><div class=card><h3>⚔️ Арена</h3><div class=metric><span>Всего записей</span><b>{{ arena_count }}</b></div><div class=metric><span>Нападений персонажа</span><b>{{ out_count }}</b></div><div class=metric><span>Входящих атак</span><b>{{ in_count }}</b></div><div class=metric><span>Серебро украдено</span><b>{{ out_silver }}</b></div><div class=metric><span>Серебро потеряно*</span><b>{{ in_silver }}</b></div><div class=metric><span>Кристаллы</span><b>{{ crystals }}</b></div><div class=small>*по сохранённым событиям входящих атак</div></div>
-<div class=card><h3>🥇 Топ-3 грабежа</h3>{% for x in top3 %}<div class=top3><div><span>{{loop.index}}. {{x.opponent}}</span><b>{{x.silver}}</b></div></div>{% else %}<div class=small>Нет сохранённых данных</div>{% endfor %}</div>
-<div class=card><h3>⭐ Общий опыт</h3><div class=metric><span>Подтверждённый опыт за период</span><b>—</b></div><p class=small>В этой версии исходный журнал событий с начислением опыта ещё не собирается. Значение не подменяется оценкой.</p></div>
-<div class=card pending><h3>🐉 Дракон</h3><div class=small>Атаки · урон · опыт · серебро — подключение журнала в следующем этапе</div></div><div class=card pending><h3>🐍 Морской Змей</h3><div class=small>Атаки · урон · опыт · серебро — подключение журнала в следующем этапе</div></div><div class=card pending><h3>🧭 Путешествие</h3><div class=small>Поездки · опыт · серебро · награды — подключение журнала в следующем этапе</div></div><div class=card pending><h3>🔨 Кузнец</h3><div class=small>Действия · опыт · расходы — подключение журнала</div></div><div class=card pending><h3>🎣 Рыбалка</h3><div class=small>Попытки · улов · опыт — подключение журнала</div></div><div class=card pending><h3>🌱 Участок</h3><div class=metric><span>События</span><b>{{garden_count}}</b></div></div><div class=card pending><h3>🎁 Награды</h3><div class=small>Количество · опыт · серебро — подключение журнала</div></div></div>{% endif %}
-</main></body></html>
-"""
-
-@app.get("/admin/player-analysis")
-def admin_player_analysis():
-    denied = _admin_required()
-    if denied: return denied
-    pid=request.args.get("player_id", type=int)
-    days=max(1,min(7,request.args.get("days",3,type=int) or 3))
-    arena=[]; garden_count=0; top3=[]; out_count=in_count=out_silver=in_silver=crystals=0
-    if pid:
-        tz=ZoneInfo("Europe/Chisinau"); cutoff=datetime.now(tz).astimezone(timezone.utc)-timedelta(hours=24*days)
-        arena=ArenaEvent.query.filter(ArenaEvent.player_id==pid,ArenaEvent.event_at>=cutoff).all()
-        gardens=GardenEvent.query.filter(GardenEvent.player_id==pid,GardenEvent.event_at>=cutoff).all(); garden_count=len(gardens)
-        groups={}
-        for e in arena:
-            if e.direction=="outgoing":
-                out_count+=1; out_silver+=int(e.silver or 0); crystals+=int(e.crystals or 0)
-                groups[e.opponent]=groups.get(e.opponent,0)+int(e.silver or 0)
-            else: in_count+=1; in_silver+=int(e.silver or 0)
-        top3=[{"opponent":k,"silver":v} for k,v in sorted(groups.items(),key=lambda kv:kv[1],reverse=True)[:3]]
-    return render_template_string(PLAYER_REPORT_HTML,pid=pid,days=days,arena_count=len(arena),out_count=out_count,in_count=in_count,out_silver=out_silver,in_silver=in_silver,crystals=crystals,top3=top3,garden_count=garden_count)
