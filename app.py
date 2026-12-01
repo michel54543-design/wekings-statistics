@@ -546,8 +546,8 @@ EVENTS_ADMIN_HTML = r"""
 <div class="admin-events-title"><h2>📊 Анализ событий персонажа</h2><span>⚔️</span></div><p class="admin-events-note">Сбор событий выбранного персонажа по ID из журнала WEKINGS.</p>
 <p class="admin-events-links"><a href="/">← На сайт статистики</a> &nbsp; <a href="/admin/wekings-login">Авторизация WEKINGS</a> &nbsp; <a href="/admin/wekings-arena">⚔️ Арена</a> &nbsp; <a href="/admin/db-usage">🗄️ База данных</a></p>
 <div class="admin-box"><form method="post" action="/admin/wekings-events/collect" class="admin-form"><label>ID персонажа<input name="player_id" type="number" min="1" required value="{{ player_id or '' }}"></label><label>Период<select name="days"><option value="1" {{ 'selected' if days==1 else '' }}>24 часа</option><option value="3" {{ 'selected' if days==3 else '' }}>72 часа</option><option value="7" {{ 'selected' if days==7 else '' }}>7 дней</option></select></label><button class="admin-primary" type="submit">🚀 Сканировать события</button><button class="admin-print" type="button" onclick="window.print()">🖨 Печать A4</button></form>{% if error %}<p class="err">{{error}}</p>{% endif %}{% if result %}<p class="muted">Персонаж: <b>{{result.nickname or 'определён по сессии'}}</b> · ID {{result.player_id}} · Страниц арены: {{result.arena_pages}} · Участок: {{result.garden_count}} событий · Арена: {{result.arena_count}} событий</p>{% endif %}</div>
-{% if result %}<div class="grid"><div class="stat">События участка<b>{{result.garden_count}}</b></div><div class="stat">Атаки на арене<b>{{result.arena_count}}</b></div><div class="stat">Серебро в арене (выходящие)<b>{{result.silver_out}}</b></div><div class="stat">Серебро (входящие, отмеченные потерей)<b>{{result.silver_in}}</b></div><div class="stat">Кристаллы получено<b>{{result.crystals}}</b></div><div class="stat">Славы получено<b>{{result.glory}}</b></div></div>{% endif %}
-{% if garden_rows %}<div class="admin-box"><h3>🌱 Участок</h3>{% for e in garden_rows %}<div class="event-row">{{e.when}} — {{e.text}}</div>{% endfor %}</div>{% endif %}{% if arena_rows %}<div class="admin-box"><h3>⚔️ Арена</h3>{% for e in arena_rows %}<div class="event-row">{{e.when}} — {{e.text}} <span class="muted">({{e.silver}} серебра)</span></div>{% endfor %}</div>{% endif %}
+{% if result %}<div class="grid"><div class="stat">События прочего журнала<b>{{result.garden_count}}</b></div><div class="stat">Атаки на арене<b>{{result.arena_count}}</b></div><div class="stat">Серебро в арене (выходящие)<b>{{result.silver_out}}</b></div><div class="stat">Серебро (входящие, отмеченные потерей)<b>{{result.silver_in}}</b></div><div class="stat">Кристаллы получено<b>{{result.crystals}}</b></div><div class="stat">Славы получено<b>{{result.glory}}</b></div></div>{% endif %}
+{% if garden_rows %}<div class="admin-box"><h3>📜 События журнала (Прочее)</h3>{% for e in garden_rows %}<div class="event-row"><b>{{e.title}}</b> · {{e.when}} — {{e.text}}</div>{% endfor %}</div>{% endif %}{% if arena_rows %}<div class="admin-box"><h3>⚔️ Арена</h3>{% for e in arena_rows %}<div class="event-row">{{e.when}} — {{e.text}} <span class="muted">({{e.silver}} серебра)</span></div>{% endfor %}</div>{% endif %}
 </main></body></html>"""
 
 
@@ -592,14 +592,14 @@ def admin_wekings_events_collect():
     if not player_id:
         return render_template_string(EVENTS_ADMIN_HTML, player_id="", days=days, error="Введите ID персонажа", result=None, garden_rows=[], arena_rows=[])
     try:
-        from scraper import fetch_garden_events, fetch_arena_events
+        from scraper import fetch_other_events, fetch_arena_events
         discovered_nickname = None
-        garden=fetch_garden_events(player_id,days=days)
+        garden=fetch_other_events(player_id,days=days)
         arena=fetch_arena_events(player_id,days=days)
         now=datetime.now(timezone.utc); saved_g=saved_a=0
         for item in garden["events"]:
             if GardenEvent.query.filter_by(player_id=player_id,event_at=item["event_at"],text=item["text"]).first(): continue
-            db.session.add(GardenEvent(player_id=player_id,event_at=item["event_at"],title="Участок",text=item["text"],source_page=item["page"],collected_at=now));saved_g+=1
+            db.session.add(GardenEvent(player_id=player_id,event_at=item["event_at"],title=item.get("title", "Событие"),text=item["text"],source_page=item["page"],collected_at=now));saved_g+=1
         for item in arena["events"]:
             if ArenaEvent.query.filter_by(player_id=player_id,event_at=item["event_at"],text=item["text"]).first(): continue
             db.session.add(ArenaEvent(player_id=player_id,event_at=item["event_at"],opponent=item["opponent"],direction=item["direction"],silver=item["silver"],crystals=item["crystals"],glory=item["glory"],text=item["text"],source_page=item["page"],collected_at=now));saved_a+=1
@@ -607,8 +607,8 @@ def admin_wekings_events_collect():
         garden_rows=GardenEvent.query.filter_by(player_id=player_id).filter(GardenEvent.event_at>=garden["cutoff"]).order_by(GardenEvent.event_at.desc()).limit(100).all()
         arena_rows=ArenaEvent.query.filter_by(player_id=player_id).filter(ArenaEvent.event_at>=arena["cutoff"]).order_by(ArenaEvent.event_at.desc()).limit(150).all()
         nickname=(db.session.get(Player,player_id).nickname if db.session.get(Player,player_id) else discovered_nickname or garden.get("nickname") or arena.get("nickname"))
-        result={"player_id":player_id,"nickname":nickname,"garden_count":len(garden["events"]),"arena_count":len(arena["events"]),"arena_pages":arena.get("pages",0),"silver_out":sum(e["silver"] for e in arena["events"] if e["direction"]=="outgoing"),"silver_in":sum(e["silver"] for e in arena["events"] if e["direction"]=="incoming"),"crystals":sum(e["crystals"] for e in arena["events"]),"glory":sum(e["glory"] for e in arena["events"]),"saved":saved_g+saved_a}
-        gr=[{"when":e.event_at.astimezone(ZoneInfo("Europe/Chisinau")).strftime("%H:%M %d.%m"),"text":e.text} for e in garden_rows]
+        result={"player_id":player_id,"nickname":nickname,"garden_count":len([e for e in garden["events"] if "участ" in e.get("title", "").casefold()]),"arena_count":len(arena["events"]),"arena_pages":arena.get("pages",0),"silver_out":sum(e["silver"] for e in arena["events"] if e["direction"]=="outgoing"),"silver_in":sum(e["silver"] for e in arena["events"] if e["direction"]=="incoming"),"crystals":sum(e["crystals"] for e in arena["events"]),"glory":sum(e["glory"] for e in arena["events"]),"saved":saved_g+saved_a}
+        gr=[{"when":e.event_at.astimezone(ZoneInfo("Europe/Chisinau")).strftime("%H:%M %d.%m"),"title":e.title,"text":e.text} for e in garden_rows]
         ar=[{"when":e.event_at.astimezone(ZoneInfo("Europe/Chisinau")).strftime("%H:%M %d.%m"),"text":e.text,"silver":e.silver} for e in arena_rows]
         return render_template_string(EVENTS_ADMIN_HTML,player_id=player_id,days=days,error=None,result=result,garden_rows=gr,arena_rows=ar)
     except Exception as exc:

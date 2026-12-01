@@ -623,6 +623,58 @@ def _extract_garden_events(html, page, cutoff, now_local):
     return events
 
 
+def _extract_other_events(html, page, cutoff, now_local):
+    """Extract event blocks from OTHER, preserving event heading and text.
+    Recognizes visible headings used in the journal, not just Garden.
+    """
+    soup=BeautifulSoup(html, "html.parser")
+    labels=("Участок", "Отмычки", "Подарок", "Дракон", "Морской Змей", "Владыка Наёмников",
+            "Рыбалка", "Кузница", "Путешествие", "Награда", "Культура", "Посадил", "Урожай")
+    events=[]; seen=set()
+    for node in soup.find_all(string=lambda x: x and x.strip()):
+        label=node.strip()
+        if not any(label.casefold()==x.casefold() for x in labels): continue
+        container=_event_container(node)
+        text=re.sub(r"\s+", " ", container.get_text(" ", strip=True)).strip()
+        dm=re.search(r"\d{1,2}:\d{2}\s+\d{1,2}[./-]\d{1,2}[./-]\d{2,4}",text)
+        dt=_parse_event_datetime(dm.group(0),now_local) if dm else None
+        if not dt or dt<cutoff: continue
+        body=re.sub(r"\d{1,2}:\d{2}\s+\d{1,2}[./-]\d{1,2}[./-]\d{2,4}","",text, count=1).strip(" -|·")
+        key=(dt.isoformat(),label,body)
+        if key in seen: continue
+        seen.add(key); events.append({"event_at":dt,"title":label,"text":body[:2000],"page":page})
+    return events
+
+
+def fetch_other_events(player_id, days=3):
+    """Collect general OTHER journal events for the player and selected period."""
+    days=max(1,min(7,int(days or 3))); s=_session(saved=True)
+    tz=ZoneInfo("Europe/Chisinau"); now_local=datetime.now(tz)
+    cutoff_local=datetime(now_local.year,now_local.month,now_local.day,tzinfo=tz)-timedelta(days=days-1)
+    cutoff=cutoff_local.astimezone(timezone.utc)
+    base=urljoin(BASE_URL+"/",f"events/user/{int(player_id)}")
+    all_events=[]; max_pages=int(os.getenv("EVENTS_MAX_PAGES","120")); nickname=None; page=0
+    try:
+        for page in range(1,max_pages+1):
+            r=s.get(f"{base}?type=OTHER&page={page}",timeout=TIMEOUT,allow_redirects=True)
+            if r.status_code in {401,403} or "/login" in r.url or "/start" in r.url:
+                raise PermissionError("Сессия WEKINGS истекла. Обновите её через /wekings-login")
+            r.raise_for_status(); soup=BeautifulSoup(r.text,"html.parser")
+            if nickname is None and soup.find("title"):
+                nickname=soup.find("title").get_text(" ",strip=True).split("|")[0].strip() or None
+            all_events.extend(_extract_other_events(r.text,page,cutoff,now_local))
+            page_text=re.sub(r"\s+"," ",soup.get_text(" ",strip=True)); dates=[]
+            for dm in re.findall(r"\d{1,2}:\d{2}\s+\d{1,2}[./-]\d{1,2}[./-]\d{2,4}",page_text):
+                dt=_parse_event_datetime(dm,now_local)
+                if dt: dates.append(dt)
+            if dates and min(dates)<cutoff: break
+            if page>1 and not dates: break
+        unique={(e["event_at"].isoformat(),e["title"],e["text"]):e for e in all_events}
+        events=sorted(unique.values(),key=lambda x:x["event_at"],reverse=True)
+        _save(s); return {"player_id":int(player_id),"nickname":nickname,"events":events,"pages":page,"cutoff":cutoff}
+    finally: s.close()
+
+
 def fetch_garden_events(player_id, days=3):
     """Собирает только «Участок» из /events/user/<id>?type=OTHER&page=N.
 
