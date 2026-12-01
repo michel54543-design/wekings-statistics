@@ -586,7 +586,7 @@ EVENTS_ADMIN_HTML = r"""
 </header>
 <div class="admin-events-title"><h2>📋 Проверка событий «Участок»</h2><span class="gold-mark">🌱</span></div>
 <p class="admin-events-note">Сбор идёт напрямую из раздела <b>Прочее</b>. Загружаются только события «Участок» за последние выбранные дни.</p>
-<p class="admin-events-links"><a href="/">← На сайт статистики</a> &nbsp; <a href="/admin/wekings-login">Авторизация WEKINGS</a> &nbsp; <a href="/admin/wekings-arena">⚔️ Арена</a> &nbsp; <a href="/admin/db-usage">🗄️ База данных</a></p>
+<p class="admin-events-links"><a href="/">← На сайт статистики</a> &nbsp; <a href="/admin/wekings-login">Авторизация WEKINGS</a> &nbsp; <a href="/admin/wekings-arena">⚔️ Арена</a> &nbsp; <a href="/admin/player-analysis">📊 Анализ персонажа</a> &nbsp; <a href="/admin/db-usage">🗄️ База данных</a></p>
 <div class="admin-box">
 <form method="post" action="/admin/wekings-events/collect" class="admin-form">
 <label>ID игрока<input name="player_id" type="number" min="1" required value="{{ player_id or '' }}"></label>
@@ -632,7 +632,7 @@ ARENA_ADMIN_HTML = r"""
 <header class="site-header"><img class="site-mark" src="/static/wekings-gold.svg" alt=""><div class="site-heading"><p class="brand">WEKINGS</p><h1>Wekings Статистика</h1><p class="status"><i></i><span>Анализ событий арены</span></p></div><a href="/" class="today-badge">На сайт</a></header>
 <div class="arena-title"><h2>⚔️ Сражения на арене</h2><span>За выбранные календарные дни</span></div>
 <p class="arena-note">Одинаковый соперник за один день объединяется в одну строку: показывается количество нападений, сколько серебра и кристаллов украдено и сколько серебра потеряно.</p>
-<p class="arena-links"><a href="/">← На сайт статистики</a> &nbsp; <a href="/admin/wekings-events">🌱 Участок</a> &nbsp; <a href="/admin/wekings-login">Авторизация WEKINGS</a> &nbsp; <a href="/admin/db-usage">🗄️ База данных</a></p>
+<p class="arena-links"><a href="/">← На сайт статистики</a> &nbsp; <a href="/admin/wekings-events">🌱 Участок</a> &nbsp; <a href="/admin/player-analysis">📊 Анализ персонажа</a> &nbsp; <a href="/admin/wekings-login">Авторизация WEKINGS</a> &nbsp; <a href="/admin/db-usage">🗄️ База данных</a></p>
 <div class="arena-box"><form method="post" action="/admin/wekings-arena/collect" class="arena-form">
 <label>ID игрока<input name="player_id" type="number" min="1" required value="{{ player_id or '' }}"></label>
 <label>Дней<input name="days" type="number" min="1" max="7" value="{{ days or 3 }}"></label>
@@ -2886,3 +2886,80 @@ if os.getenv("SCAN_ENABLED", "true").lower() == "true":
 
 if __name__ == "__main__":
     app.run(host="0.0.0.0", port=int(os.getenv("PORT", "5000")), debug=True)
+
+
+PLAYER_ANALYSIS_HTML = r"""
+<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>WEKINGS — Анализ поведения</title><link rel="stylesheet" href="/static/style.css?v=97">
+<style>
+.analysis-page{max-width:1250px;margin:25px auto;padding:16px}.analysis-box{background:#111;border:1px solid #58451e;border-radius:12px;padding:16px;margin:12px 0}.analysis-form{display:flex;gap:12px;flex-wrap:wrap;align-items:end}.analysis-form label{display:flex;flex-direction:column;gap:6px}.analysis-form input,.analysis-form select{background:#181715;color:#fff;border:1px solid #655126;border-radius:8px;padding:10px}.analysis-form button{background:#d6ad49;border:0;border-radius:8px;padding:11px 18px;font-weight:bold}.analysis-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px}.metric{background:#1b1916;border:1px solid #342c1e;border-radius:9px;padding:12px;color:#bbb}.metric strong{display:block;color:#f3dfaa;font-size:20px;margin-top:5px}.bars{display:grid;gap:9px}.barrow{display:grid;grid-template-columns:minmax(130px,230px) 1fr 80px;gap:8px;align-items:center}.bar{background:#27231c;border-radius:6px;height:17px;overflow:hidden}.bar i{display:block;height:100%;background:#c5a34b}.small{color:#999;font-size:13px}.events{max-height:520px;overflow:auto}.eventrow{border-bottom:1px solid #29251e;padding:8px;display:grid;grid-template-columns:150px 1fr;gap:10px}.eventrow time{color:#d4b356}@media(max-width:600px){.analysis-page{padding:8px}.eventrow{grid-template-columns:110px 1fr}.barrow{grid-template-columns:110px 1fr 55px}}
+</style></head><body class="dark"><main class="page analysis-page">
+<header class="site-header"><img class="site-mark" src="/static/wekings-gold.svg"><div class="site-heading"><p class="brand">WEKINGS</p><h1>Анализ активности персонажа</h1><p class="status"><i></i><span>Административный инструмент</span></p></div><a class="today-badge" href="/">На сайт</a></header>
+<div class="analysis-box"><p><a href="/admin/wekings-arena">Арена</a> · <a href="/admin/wekings-events">Участок</a> · <a href="/admin/db-usage">База</a></p>
+<form method="post" action="/admin/player-analysis" class="analysis-form"><label>ID персонажа<input name="player_id" type="number" min="1" required value="{{ player_id or '' }}"></label><label>Период<select name="hours"><option value="24" {% if hours==24 %}selected{% endif %}>24 часа</option><option value="72" {% if hours==72 %}selected{% endif %}>72 часа</option><option value="168" {% if hours==168 %}selected{% endif %}>7 дней</option></select></label><button>Собрать и проанализировать</button></form>{% if error %}<p style="color:#ef7b70">{{error}}</p>{% endif %}
+{% if nickname %}<p><strong>{{nickname}}</strong> (ID {{player_id}}) · {{hours}} часов</p>{% endif %}</div>
+{% if analysis %}<div class="analysis-box"><h2>Общая статистика</h2><div class="analysis-grid">
+<div class="metric">Событий<strong>{{analysis.total}}</strong></div><div class="metric">Активные часы<strong>{{analysis.active_hours}} / {{analysis.hours}}</strong></div><div class="metric">Медианный интервал<strong>{{analysis.median_label}}</strong></div><div class="metric">Средний интервал<strong>{{analysis.mean_label}}</strong></div><div class="metric">Максимальная пауза<strong>{{analysis.max_gap_label}}</strong></div><div class="metric">Ночь 02:00–07:00<strong>{{analysis.night_pct}}%</strong></div><div class="metric">Пик в минуту<strong>{{analysis.max_per_minute}}</strong></div><div class="metric">Оценка ритмичности<strong>{{analysis.score}} / 100</strong></div></div><p class="small">Оценка ритмичности не доказывает использование автоматизации. Это лишь статистические признаки.</p></div>
+<div class="analysis-box"><h2>События по категориям</h2><div class="bars">{% for b in analysis.categories %}<div class="barrow"><span>{{b.name}}</span><div class="bar"><i style="width:{{b.pct}}%"></i></div><span>{{b.count}} · {{b.pct}}%</span></div>{% endfor %}</div></div>
+<div class="analysis-box"><h2>Активность по часам</h2><div class="bars">{% for b in analysis.hourly %}<div class="barrow"><span>{{b.hour}}:00</span><div class="bar"><i style="width:{{b.pct}}%"></i></div><span>{{b.count}}</span></div>{% endfor %}</div></div>
+<div class="analysis-box"><h2>Повторяющиеся интервалы (приблизительно)</h2><p>{{analysis.cycles}}</p><p class="small">Сбор в этой версии использует журнал «Арена» и «Участок». Другие типы журнала пока не включены.</p></div>
+<div class="analysis-box"><h2>События (новые сверху)</h2><div class="events">{% for e in analysis.events %}<div class="eventrow"><time>{{e.when}}</time><span><b>{{e.category}}</b> — {{e.text}}</span></div>{% endfor %}</div></div>{% endif %}
+</main></body></html>
+"""
+
+@app.get("/admin/player-analysis")
+def admin_player_analysis():
+    denied = _admin_required()
+    if denied: return denied
+    return render_template_string(PLAYER_ANALYSIS_HTML, player_id=request.args.get("player_id", ""), hours=72, analysis=None, nickname=None, error=None)
+
+@app.post("/admin/player-analysis")
+def admin_player_analysis_collect():
+    denied = _admin_required()
+    if denied: return denied
+    player_id=request.form.get("player_id", "").strip()
+    hours=max(24,min(168,int(request.form.get("hours",72) or 72)))
+    if hours not in (24,72,168): hours=72
+    try:
+        from scraper import fetch_arena_events, fetch_garden_events
+        days=max(1,(hours+23)//24)
+        # Fetch the two event categories already supported by the project's scraper.
+        ar=fetch_arena_events(player_id, days=min(7,days))
+        gd=fetch_garden_events(player_id, days=min(7,days))
+        now=datetime.now(timezone.utc); cutoff=now-timedelta(hours=hours)
+        combined=[]
+        for e in ar.get("events",[]):
+            dt=_as_utc(e["event_at"])
+            if dt>=cutoff: combined.append({"dt":dt,"category":"Арена","text":e.get("text","")})
+        for e in gd.get("events",[]):
+            dt=_as_utc(e["event_at"])
+            if dt>=cutoff: combined.append({"dt":dt,"category":"Участок","text":e.get("text","")})
+        combined.sort(key=lambda e:e["dt"])
+        total=len(combined); intervals=[(combined[i]["dt"]-combined[i-1]["dt"]).total_seconds()/60 for i in range(1,total)]
+        import statistics
+        median=statistics.median(intervals) if intervals else 0; mean=statistics.mean(intervals) if intervals else 0; maxgap=max(intervals) if intervals else 0
+        def label(minutes):
+            if minutes<1: return f"{minutes*60:.0f} сек"
+            if minutes<60: return f"{minutes:.1f} мин"
+            return f"{minutes/60:.1f} ч"
+        counts={}
+        hourly=[0]*24; night=0; per_min={}
+        for e in combined:
+            counts[e["category"]]=counts.get(e["category"],0)+1
+            local=e["dt"].astimezone(ZoneInfo("Europe/Chisinau")); hourly[local.hour]+=1
+            if 2<=local.hour<7: night+=1
+            k=e["dt"].replace(second=0,microsecond=0); per_min[k]=per_min.get(k,0)+1
+        maxpm=max(per_min.values()) if per_min else 0
+        active_hours=len({e["dt"].replace(minute=0,second=0,microsecond=0) for e in combined})
+        # Lightweight rhythm score based on regularity of event intervals, not a bot verdict.
+        cv=(statistics.pstdev(intervals)/mean if len(intervals)>1 and mean>0 else 0)
+        score=max(0,min(100,round(100/(1+cv)))) if intervals else 0
+        maxhour=max(hourly) if hourly else 0
+        categories=[{"name":k,"count":v,"pct":round(v*100/total) if total else 0} for k,v in sorted(counts.items(),key=lambda x:x[1],reverse=True)]
+        hourly_data=[{"hour":f"{h:02d}","count":c,"pct":round(c*100/maxhour) if maxhour else 0} for h,c in enumerate(hourly)]
+        cycles=(f"Медианный интервал {label(median)}; средний {label(mean)}." if intervals else "Недостаточно событий для расчёта интервалов.")
+        analysis={"total":total,"hours":hours,"active_hours":active_hours,"median_label":label(median),"mean_label":label(mean),"max_gap_label":label(maxgap),"night_pct":round(night*100/total) if total else 0,"max_per_minute":maxpm,"score":score,"categories":categories,"hourly":hourly_data,"cycles":cycles,"events":[{"when":e["dt"].astimezone(ZoneInfo("Europe/Chisinau")).strftime("%d.%m %H:%M"),"category":e["category"],"text":e["text"]} for e in reversed(combined)]}
+        return render_template_string(PLAYER_ANALYSIS_HTML,player_id=player_id,hours=hours,analysis=analysis,nickname=ar.get("nickname") or gd.get("nickname"),error=None)
+    except Exception as exc:
+        app.logger.exception("Player analysis failed for %s",player_id)
+        return render_template_string(PLAYER_ANALYSIS_HTML,player_id=player_id,hours=hours,analysis=None,nickname=None,error=str(exc)[:1000])
