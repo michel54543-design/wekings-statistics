@@ -8,7 +8,7 @@
   <link rel="icon" href="/static/favicon.ico?v=41" sizes="any">
   <link rel="icon" href="/static/favicon.svg?v=41" type="image/svg+xml">
   <link rel="apple-touch-icon" href="/static/apple-touch-icon.png?v=41">
-  <link rel="stylesheet" href="/static/style.css?v=104">
+  <link rel="stylesheet" href="/static/style.css?v=106">
 </head>
 <body class="dark">
   <main class="page">
@@ -175,17 +175,29 @@
         <div class="building-clan"><label for="buildingBaseA">Клан А — база построек</label><input id="buildingBaseA" type="number" min="0" step="1" value="61889637" inputmode="numeric"></div>
         <div class="building-clan"><label for="buildingBaseB">Клан Б — база построек</label><input id="buildingBaseB" type="number" min="0" step="1" value="36282412" inputmode="numeric"></div>
       </div>
-      <div class="building-pickers">
-        <div class="building-picker-clan"><h3>Клан А</h3>
-          <div class="building-picker-row"><div class="building-picker-label"><span>🏰 Башня</span><b id="towerAValue">0/20</b></div><div class="building-carousel" id="towerACarousel" data-building="tower" data-clan="A" aria-label="Уровень башни клана А"></div></div>
-          <div class="building-picker-row"><div class="building-picker-label"><span>🛡️ Форт</span><b id="fortAValue">0/15</b></div><div class="building-carousel" id="fortACarousel" data-building="fort" data-clan="A" aria-label="Уровень форта клана А"></div></div>
-          <div class="building-picker-row"><div class="building-picker-label"><span>🐉 Дракон</span><b id="dragonAValue">0/15</b></div><div class="building-carousel" id="dragonACarousel" data-building="dragon" data-clan="A" aria-label="Уровень дракона клана А"></div></div>
-        </div>
-        <div class="building-picker-clan"><h3>Клан Б</h3>
-          <div class="building-picker-row"><div class="building-picker-label"><span>🏰 Башня</span><b id="towerBValue">0/20</b></div><div class="building-carousel" id="towerBCarousel" data-building="tower" data-clan="B" aria-label="Уровень башни клана Б"></div></div>
-          <div class="building-picker-row"><div class="building-picker-label"><span>🛡️ Форт</span><b id="fortBValue">0/15</b></div><div class="building-carousel" id="fortBCarousel" data-building="fort" data-clan="B" aria-label="Уровень форта клана Б"></div></div>
-          <div class="building-picker-row"><div class="building-picker-label"><span>🐉 Дракон</span><b id="dragonBValue">0/15</b></div><div class="building-carousel" id="dragonBCarousel" data-building="dragon" data-clan="B" aria-label="Уровень дракона клана Б"></div></div>
-        </div>
+      <div class="building-picker-matrix">
+        <div class="building-matrix-head"><div>Клан А</div><div>Клан Б</div></div>
+        <section class="building-matrix-row">
+          <h3>🏰 Башня</h3>
+          <div class="building-matrix-columns">
+            <div class="building-matrix-cell"><b id="towerAValue">0/20</b><div class="building-carousel" id="towerACarousel" data-building="tower" data-clan="A" aria-label="Уровень башни клана А"></div></div>
+            <div class="building-matrix-cell"><b id="towerBValue">0/20</b><div class="building-carousel" id="towerBCarousel" data-building="tower" data-clan="B" aria-label="Уровень башни клана Б"></div></div>
+          </div>
+        </section>
+        <section class="building-matrix-row">
+          <h3>🛡️ Форт</h3>
+          <div class="building-matrix-columns">
+            <div class="building-matrix-cell"><b id="fortAValue">0/15</b><div class="building-carousel" id="fortACarousel" data-building="fort" data-clan="A" aria-label="Уровень форта клана А"></div></div>
+            <div class="building-matrix-cell"><b id="fortBValue">0/15</b><div class="building-carousel" id="fortBCarousel" data-building="fort" data-clan="B" aria-label="Уровень форта клана Б"></div></div>
+          </div>
+        </section>
+        <section class="building-matrix-row">
+          <h3>🐉 Дракон</h3>
+          <div class="building-matrix-columns">
+            <div class="building-matrix-cell"><b id="dragonAValue">0/15</b><div class="building-carousel" id="dragonACarousel" data-building="dragon" data-clan="A" aria-label="Уровень дракона клана А"></div></div>
+            <div class="building-matrix-cell"><b id="dragonBValue">0/15</b><div class="building-carousel" id="dragonBCarousel" data-building="dragon" data-clan="B" aria-label="Уровень дракона клана Б"></div></div>
+          </div>
+        </section>
       </div>
       <div class="buildings-result"><h3>Урон построек</h3><div class="buildings-result-table-wrap"><table class="buildings-result-table"><thead><tr><th>Клан А</th><th>Показатель</th><th>Клан Б</th></tr></thead><tbody>
         <tr><td id="towerDamageA">0</td><th>Урон башен</th><td id="towerDamageB">0</td></tr><tr><td id="fortRestoreA">0</td><th>Восстановлено</th><td id="fortRestoreB">0</td></tr><tr><td id="dragonDamageA">0</td><th>Урон драконов</th><td id="dragonDamageB">0</td></tr>
@@ -239,6 +251,6 @@
     <button data-mobile-mode="growth"><span class="nav-icon">↗</span>Прирост</button>
     <button id="mobilePlayer"><span class="nav-icon">♙</span>Игрок</button>
   </nav>
-  <script src="/static/app.js?v=107"></script>
+  <script src="/static/app.js?v=109"></script>
 </body>
 </html>
