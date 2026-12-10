@@ -1235,8 +1235,12 @@ setInterval(() => loadAttacks().catch(() => {}), 30000);
     const aFort=Math.min(baseA,baseA*levelPercent("fort",levels.A.fort)/100);
     const bFort=Math.min(baseB,baseB*levelPercent("fort",levels.B.fort)/100);
     const aTotal=aTower+aDragon, bTotal=bTower+bDragon;
-    const values={towerDamageA:aTower,towerDamageB:bTower,fortRestoreA:aFort,fortRestoreB:bFort,dragonDamageA:aDragon,dragonDamageB:bDragon,totalDamageA:aTotal,totalDamageB:bTotal,netLossA:Math.min(baseA,Math.max(0,bTotal-aFort)),netLossB:Math.min(baseB,Math.max(0,aTotal-bFort))};
-    Object.entries(values).forEach(([id,value])=>{el(id).textContent=fmt(value);});
+    const lossA=Math.min(baseA,Math.max(0,bTotal-aFort));
+    const lossB=Math.min(baseB,Math.max(0,aTotal-bFort));
+    const values={towerDamageA:aTower,towerDamageB:bTower,fortRestoreA:aFort,fortRestoreB:bFort,dragonDamageA:aDragon,dragonDamageB:bDragon,totalDamageA:aTotal,totalDamageB:bTotal,netLossA:lossA,netLossB:lossB,defenseInitialA:baseA,defenseInitialB:baseB,defenseRemainingA:Math.max(0,baseA-lossA),defenseRemainingB:Math.max(0,baseB-lossB)};
+    Object.entries(values).forEach(([id,value])=>{if(el(id))el(id).textContent=fmt(value);});
+    el("defenseDestroyedA").textContent=(baseA?lossA/baseA*100:0).toFixed(2).replace(".",",")+"%";
+    el("defenseDestroyedB").textContent=(baseB?lossB/baseB*100:0).toFixed(2).replace(".",",")+"%";
   }
   ["tower","fort","dragon"].forEach(type=>["A","B"].forEach(clan=>{makeCarousel(type,clan);el(`${type}${clan}Value`).textContent=`0/${maxima[type]}`;el(`${type}Level${clan}`).textContent=`0/${maxima[type]}`;}));
   el("buildingBaseA").addEventListener("input",calculate); el("buildingBaseB").addEventListener("input",calculate);

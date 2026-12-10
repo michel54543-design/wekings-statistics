@@ -464,3 +464,67 @@ table.levels-table .level-group-row.open td{border-bottom-color:transparent}
   .building-level-menu .building-level-option{height:31px;min-height:31px;font-size:11px}
   .building-matrix-cell .building-level-dropdown{max-width:none}
 }
+
+
+/* Строгая трёхколоночная таблица отчёта: А слева, параметр по центру, Б справа. */
+.buildings-three-cols{display:grid!important;grid-template-columns:minmax(0,1fr) minmax(76px,.72fr) minmax(0,1fr)!important;align-items:stretch;gap:6px!important}
+.buildings-three-cols .building-clan{padding:9px 7px!important;text-align:center;display:flex;flex-direction:column;justify-content:center;gap:7px}
+.buildings-three-cols .building-clan label{margin:0;text-align:center;font-size:13px;color:#f1d17a}
+.buildings-three-cols .building-clan input{box-sizing:border-box;width:100%;min-width:0;height:38px;padding:0 5px;text-align:center;font-size:13px}
+.buildings-three-cols .building-clan-label{align-items:center;justify-content:center;color:#eee5d2;font-weight:800;font-size:12px;text-align:center}
+.buildings-result-table{table-layout:fixed!important;width:100%!important;min-width:0!important;border-spacing:0}
+.buildings-result-table .clan-value-col{width:34%}
+.buildings-result-table .metric-label-col{width:32%}
+.buildings-result-table th,.buildings-result-table td{box-sizing:border-box!important;min-width:0!important;width:auto!important;padding:9px 3px!important;text-align:center!important;vertical-align:middle!important;white-space:normal!important;overflow-wrap:anywhere!important;word-break:normal!important;line-height:1.25!important;font-size:clamp(10px,2.7vw,13px)!important}
+.buildings-result-table tbody th{font-size:clamp(9px,2.5vw,12px)!important;color:#d7c79e!important}
+.buildings-result-table tbody td{font-variant-numeric:tabular-nums;overflow-wrap:normal!important;word-break:keep-all!important}
+.buildings-result-table thead th{font-size:clamp(10px,2.6vw,12px)!important}
+.buildings-result-table-wrap{overflow:visible!important}
+.buildings-protection-result .buildings-result-table td{color:#f4d47b}
+.buildings-protection-result .buildings-result-table th{font-weight:800}
+@media(max-width:760px){
+ .buildings-three-cols{grid-template-columns:minmax(0,1fr) minmax(66px,.72fr) minmax(0,1fr)!important;gap:4px!important}
+ .buildings-three-cols .building-clan{padding:8px 4px!important}
+ .buildings-three-cols .building-clan input{font-size:11px!important}
+ .buildings-result{padding:8px!important}
+ .buildings-result-table th,.buildings-result-table td{padding:8px 2px!important}
+ .buildings-result-table tbody td{font-size:10px!important}
+ .buildings-result-table tbody th{font-size:9px!important}
+}
+
+
+/* Компактная раскладка по образцу игрового отчёта: А слева, подпись по центру, Б справа. */
+.building-picker-compact{margin:10px 0;border:1px solid #9ab4c5;border-radius:9px;overflow:visible;background:rgba(7,42,63,.55)}
+.building-picker-compact .building-matrix-head,
+.building-picker-compact .building-matrix-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(88px,.82fr) minmax(0,1fr);align-items:center;gap:5px}
+.building-picker-compact .building-matrix-head{border-radius:8px 8px 0 0;background:rgba(11,59,84,.95);font-size:13px}
+.building-picker-compact .building-matrix-head>div{padding:8px 3px;text-align:center}
+.building-picker-compact .building-matrix-row{padding:8px 5px;margin:0;border-top:1px solid rgba(154,180,197,.35)}
+.building-picker-compact .building-matrix-row h3{grid-column:2;grid-row:1;margin:0;padding:0 2px;text-align:center;font-size:clamp(11px,2.8vw,14px);line-height:1.2;color:#e8edf1}
+.building-picker-compact .building-matrix-cell{min-width:0;padding:0 3px 3px;text-align:center}
+.building-picker-compact .building-matrix-cell:first-child{grid-column:1;grid-row:1}
+.building-picker-compact .building-matrix-cell:last-child{grid-column:3;grid-row:1}
+.building-picker-compact .building-matrix-cell>b{margin:0 0 4px;font-size:clamp(11px,2.8vw,14px);color:#f2d27c}
+.building-picker-compact .building-level-dropdown{max-width:none!important;width:100%;gap:3px}
+.building-picker-compact .building-level-trigger{min-height:34px;padding:5px 7px;font-size:12px;border-radius:6px}
+.building-picker-compact .building-level-menu{grid-template-columns:repeat(4,minmax(0,1fr));gap:3px;padding:5px;max-height:145px}
+.building-picker-compact .building-level-menu .building-level-option{height:28px;min-height:28px;font-size:11px}
+.buildings-calc-panel{padding:12px!important}
+.buildings-calc-head{margin-bottom:9px!important}
+.buildings-result{margin-top:9px!important;padding:9px!important}
+.buildings-result h3{margin-bottom:5px!important;font-size:15px!important}
+.buildings-result-table th,.buildings-result-table td{padding:6px 2px!important;line-height:1.15!important}
+.buildings-net-result{gap:6px!important;margin-top:9px!important}
+.buildings-net-result>div{padding:8px!important;gap:4px!important}
+.buildings-net-result strong{font-size:clamp(12px,3.2vw,17px)!important}
+.buildings-calc-note{margin-top:7px!important;font-size:9px!important}
+@media(max-width:760px){
+ .building-picker-compact .building-matrix-head,
+ .building-picker-compact .building-matrix-row{grid-template-columns:minmax(0,1fr) minmax(68px,.72fr) minmax(0,1fr);gap:3px}
+ .building-picker-compact .building-matrix-row{padding:7px 3px}
+ .building-picker-compact .building-matrix-cell{padding:0 2px 2px}
+ .building-picker-compact .building-level-trigger{min-height:32px;padding:4px 5px;font-size:11px}
+ .building-picker-compact .building-level-menu{grid-template-columns:repeat(3,minmax(0,1fr));max-height:130px}
+ .buildings-three-cols{grid-template-columns:minmax(0,1fr) minmax(76px,.75fr) minmax(0,1fr)!important}
+ .buildings-result-table th,.buildings-result-table td{font-size:clamp(9px,2.6vw,11px)!important;padding:6px 1px!important}
+}
