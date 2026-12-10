@@ -1158,3 +1158,53 @@ setInterval(() => loadStatus().catch(() => {}), 30000);
 restoreAttackSchedule();
 loadAttacks().catch(() => {});
 setInterval(() => loadAttacks().catch(() => {}), 30000);
+
+
+/* Расчёт построек клановой войны — отдельный клиентский раздел. */
+(() => {
+  const panel = document.getElementById("buildingsCalcPanel");
+  const toggle = document.getElementById("buildingsCalcToggle");
+  if (!panel || !toggle) return;
+  const maxima = { tower: 20, fort: 15, dragon: 15 };
+  const levels = { A: { tower: 0, fort: 0, dragon: 0 }, B: { tower: 0, fort: 0, dragon: 0 } };
+  const el = id => document.getElementById(id);
+  const number = value => { const n = Number(value); return Number.isFinite(n) && n > 0 ? n : 0; };
+  const fmt = value => Math.round(value).toLocaleString("ru-RU");
+  function levelPercent(type, level) {
+    let total = 0;
+    for (let i = 1; i <= level; i++) {
+      if (type === "tower") total += 1.2 + i * 0.1;
+      if (type === "fort") total += 0.4 + i * 0.2;
+      if (type === "dragon") total += 0.9 + i * 0.1;
+    }
+    return total;
+  }
+  function makeCarousel(type, clan) {
+    const root = el(`${type}${clan}Carousel`), max = maxima[type];
+    root.innerHTML = Array.from({length:max+1},(_,level)=>`<button type="button" class="building-level-option${level===0?' selected':''}" data-building-level="${level}" aria-pressed="${level===0?'true':'false'}">${level}</button>`).join("");
+    root.addEventListener("click", event => {
+      const button = event.target.closest("[data-building-level]"); if (!button) return;
+      levels[clan][type] = Number(button.dataset.buildingLevel);
+      root.querySelectorAll(".building-level-option").forEach(option=>{const selected=option===button;option.classList.toggle("selected",selected);option.setAttribute("aria-pressed",selected?"true":"false");});
+      const value=`${levels[clan][type]}/${max}`; el(`${type}${clan}Value`).textContent=value; el(`${type}Level${clan}`).textContent=value;
+      button.scrollIntoView({behavior:"smooth",block:"nearest",inline:"center"}); calculate();
+    });
+  }
+  function calculate() {
+    const baseA=number(el("buildingBaseA").value), baseB=number(el("buildingBaseB").value);
+    const aTower=baseB*levelPercent("tower",levels.A.tower)/100;
+    const bTower=baseA*levelPercent("tower",levels.B.tower)/100;
+    const aDragon=baseB*levelPercent("dragon",levels.A.dragon)/100;
+    const bDragon=baseA*levelPercent("dragon",levels.B.dragon)/100;
+    const aFort=Math.min(baseA,baseA*levelPercent("fort",levels.A.fort)/100);
+    const bFort=Math.min(baseB,baseB*levelPercent("fort",levels.B.fort)/100);
+    const aTotal=aTower+aDragon, bTotal=bTower+bDragon;
+    const values={towerDamageA:aTower,towerDamageB:bTower,fortRestoreA:aFort,fortRestoreB:bFort,dragonDamageA:aDragon,dragonDamageB:bDragon,totalDamageA:aTotal,totalDamageB:bTotal,netLossA:Math.min(baseA,Math.max(0,bTotal-aFort)),netLossB:Math.min(baseB,Math.max(0,aTotal-bFort))};
+    Object.entries(values).forEach(([id,value])=>{el(id).textContent=fmt(value);});
+  }
+  ["tower","fort","dragon"].forEach(type=>["A","B"].forEach(clan=>{makeCarousel(type,clan);el(`${type}${clan}Value`).textContent=`0/${maxima[type]}`;el(`${type}Level${clan}`).textContent=`0/${maxima[type]}`;}));
+  el("buildingBaseA").addEventListener("input",calculate); el("buildingBaseB").addEventListener("input",calculate);
+  function open(){panel.classList.remove("hidden");toggle.classList.add("active");toggle.setAttribute("aria-expanded","true");panel.scrollIntoView({behavior:"smooth",block:"start"});}
+  function close(){panel.classList.add("hidden");toggle.classList.remove("active");toggle.setAttribute("aria-expanded","false");}
+  toggle.addEventListener("click",()=>panel.classList.contains("hidden")?open():close()); el("buildingsCalcClose").addEventListener("click",close); calculate();
+})();
