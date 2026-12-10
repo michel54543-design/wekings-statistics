@@ -585,3 +585,33 @@ table.levels-table .level-group-row.open td{border-bottom-color:transparent}
   .buildings-result-table col.clan-value-col{width:34%!important}
   .buildings-result-table col.metric-label-col{width:32%!important}
 }
+
+
+/* Put the building calculator beside the luck calculator on mobile. */
+@media(max-width:760px){
+  .modes .luck-menu-button{
+    grid-column:1 / 3!important;
+    grid-row:auto!important;
+    border-top:0!important;
+    border-left:0!important;
+    border-right:1px solid #3b321f!important;
+  }
+  .modes .buildings-calc-menu-button{
+    grid-column:3 / 6!important;
+    grid-row:auto!important;
+    border-top:0!important;
+    border-left:0!important;
+    border-right:0!important;
+  }
+  .modes .luck-menu-button,.modes .buildings-calc-menu-button{
+    min-height:58px!important;
+    display:flex!important;
+    flex-direction:column!important;
+    justify-content:center!important;
+    gap:4px!important;
+    white-space:normal!important;
+    font-size:11px!important;
+    line-height:1.15!important;
+  }
+  .modes .buildings-calc-menu-button .mode-icon{font-size:17px!important;margin:0!important}
+}
