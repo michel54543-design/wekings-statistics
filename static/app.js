@@ -1181,15 +1181,51 @@ setInterval(() => loadAttacks().catch(() => {}), 30000);
   }
   function makeCarousel(type, clan) {
     const root = el(`${type}${clan}Carousel`), max = maxima[type];
-    root.innerHTML = Array.from({length:max+1},(_,level)=>`<button type="button" class="building-level-option${level===0?' selected':''}" data-building-level="${level}" aria-pressed="${level===0?'true':'false'}">${level}</button>`).join("");
+    root.classList.add("building-level-dropdown");
+    const options = Array.from({length:max+1},(_,level)=>
+      `<button type="button" class="building-level-option${level===0?' selected':''}" data-building-level="${level}" aria-pressed="${level===0?'true':'false'}">${level}</button>`
+    ).join("");
+    root.innerHTML = `
+      <button type="button" class="building-level-trigger" aria-expanded="false">
+        <span class="building-level-trigger-value">0/${max}</span><span class="building-level-trigger-arrow">▾</span>
+      </button>
+      <div class="building-level-menu" hidden>${options}</div>`;
     root.addEventListener("click", event => {
-      const button = event.target.closest("[data-building-level]"); if (!button) return;
-      levels[clan][type] = Number(button.dataset.buildingLevel);
-      root.querySelectorAll(".building-level-option").forEach(option=>{const selected=option===button;option.classList.toggle("selected",selected);option.setAttribute("aria-pressed",selected?"true":"false");});
-      const value=`${levels[clan][type]}/${max}`; el(`${type}${clan}Value`).textContent=value; el(`${type}Level${clan}`).textContent=value;
-      button.scrollIntoView({behavior:"smooth",block:"nearest",inline:"center"}); calculate();
+      const trigger = event.target.closest(".building-level-trigger");
+      if (trigger) {
+        document.querySelectorAll(".building-level-dropdown.is-open").forEach(other => {
+          if (other !== root) {
+            other.classList.remove("is-open");
+            other.querySelector(".building-level-menu").hidden = true;
+            other.querySelector(".building-level-trigger").setAttribute("aria-expanded","false");
+          }
+        });
+        const menu = root.querySelector(".building-level-menu");
+        const open = menu.hidden;
+        menu.hidden = !open;
+        root.classList.toggle("is-open", open);
+        trigger.setAttribute("aria-expanded", open ? "true" : "false");
+        return;
+      }
+      const option = event.target.closest("[data-building-level]");
+      if (!option) return;
+      levels[clan][type] = Number(option.dataset.buildingLevel);
+      root.querySelectorAll(".building-level-option").forEach(item => {
+        const selected = item === option;
+        item.classList.toggle("selected", selected);
+        item.setAttribute("aria-pressed", selected ? "true" : "false");
+      });
+      const value = `${levels[clan][type]}/${max}`;
+      el(`${type}${clan}Value`).textContent = value;
+      el(`${type}Level${clan}`).textContent = value;
+      root.querySelector(".building-level-trigger-value").textContent = value;
+      root.querySelector(".building-level-menu").hidden = true;
+      root.classList.remove("is-open");
+      root.querySelector(".building-level-trigger").setAttribute("aria-expanded","false");
+      calculate();
     });
   }
+
   function calculate() {
     const baseA=number(el("buildingBaseA").value), baseB=number(el("buildingBaseB").value);
     const aTower=baseB*levelPercent("tower",levels.A.tower)/100;
