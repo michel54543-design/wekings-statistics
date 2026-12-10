@@ -528,3 +528,60 @@ table.levels-table .level-group-row.open td{border-bottom-color:transparent}
  .buildings-three-cols{grid-template-columns:minmax(0,1fr) minmax(76px,.75fr) minmax(0,1fr)!important}
  .buildings-result-table th,.buildings-result-table td{font-size:clamp(9px,2.6vw,11px)!important;padding:6px 1px!important}
 }
+
+
+/* FIX mobile: isolate calculator tables from the global mobile ranking-table rules. */
+@media(max-width:760px){
+  .buildings-result-table{
+    display:table!important;
+    width:100%!important;
+    min-width:0!important;
+    table-layout:fixed!important;
+    border-collapse:collapse!important;
+    padding:0!important;
+  }
+  .buildings-result-table thead{display:table-header-group!important}
+  .buildings-result-table tbody{display:table-row-group!important}
+  .buildings-result-table tr{
+    display:table-row!important;
+    min-height:0!important;
+    padding:0!important;
+    border:0!important;
+    background:transparent!important;
+  }
+  .buildings-result-table th,
+  .buildings-result-table td{
+    display:table-cell!important;
+    width:auto!important;
+    min-width:0!important;
+    padding:8px 3px!important;
+    border-top:1px solid #3b3428!important;
+    text-align:center!important;
+    vertical-align:middle!important;
+    white-space:normal!important;
+    overflow:visible!important;
+    transform:none!important;
+    position:static!important;
+    box-sizing:border-box!important;
+    line-height:1.25!important;
+  }
+  .buildings-result-table td{
+    font-size:clamp(10px,2.8vw,12px)!important;
+    font-weight:800!important;
+    font-variant-numeric:tabular-nums!important;
+    overflow-wrap:normal!important;
+    word-break:keep-all!important;
+  }
+  .buildings-result-table tbody th{
+    font-size:clamp(9px,2.5vw,11px)!important;
+    font-weight:800!important;
+    color:#e5d5a9!important;
+  }
+  .buildings-result-table thead th{
+    display:table-cell!important;
+    font-size:10px!important;
+    background:#10445d!important;
+  }
+  .buildings-result-table col.clan-value-col{width:34%!important}
+  .buildings-result-table col.metric-label-col{width:32%!important}
+}
