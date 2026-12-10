@@ -8,7 +8,7 @@
   <link rel="icon" href="/static/favicon.ico?v=41" sizes="any">
   <link rel="icon" href="/static/favicon.svg?v=41" type="image/svg+xml">
   <link rel="apple-touch-icon" href="/static/apple-touch-icon.png?v=41">
-  <link rel="stylesheet" href="/static/style.css?v=103">
+  <link rel="stylesheet" href="/static/style.css?v=104">
 </head>
 <body class="dark">
   <main class="page">
@@ -53,6 +53,7 @@
       <button id="todayTopsToggle" class="yesterday-tops-toggle" type="button" aria-expanded="false"><span class="mode-icon">🏆</span>Топы сегодня</button>
       <button id="yesterdayTopsToggle" class="yesterday-tops-toggle" type="button" aria-expanded="false"><span class="mode-icon">🏆</span>Топы вчера</button>
       <button id="luckToggle" class="yesterday-tops-toggle luck-menu-button" type="button" aria-expanded="false"><span class="mode-icon">⚔</span>Расчёт удачи</button>
+      <button id="buildingsCalcToggle" class="yesterday-tops-toggle buildings-calc-menu-button" type="button" aria-expanded="false"><span class="mode-icon">🏰</span>Расчёт построек</button>
     </nav>
 
     <section id="todayTopsPanel" class="yesterday-tops-panel hidden" aria-live="polite">
@@ -167,6 +168,35 @@
       <div id="luckResults" class="luck-results"><p class="life-empty">Выберите братство из списка.</p></div>
     </section>
 
+
+    <section id="buildingsCalcPanel" class="buildings-calc-panel hidden" aria-live="polite">
+      <div class="buildings-calc-head"><div><h2>🏰 Расчёт построек</h2><p>Выберите базу и уровни построек для каждого клана</p></div><button id="buildingsCalcClose" type="button">Свернуть ↑</button></div>
+      <div class="buildings-clans">
+        <div class="building-clan"><label for="buildingBaseA">Клан А — база построек</label><input id="buildingBaseA" type="number" min="0" step="1" value="61889637" inputmode="numeric"></div>
+        <div class="building-clan"><label for="buildingBaseB">Клан Б — база построек</label><input id="buildingBaseB" type="number" min="0" step="1" value="36282412" inputmode="numeric"></div>
+      </div>
+      <div class="building-pickers">
+        <div class="building-picker-clan"><h3>Клан А</h3>
+          <div class="building-picker-row"><div class="building-picker-label"><span>🏰 Башня</span><b id="towerAValue">0/20</b></div><div class="building-carousel" id="towerACarousel" data-building="tower" data-clan="A" aria-label="Уровень башни клана А"></div></div>
+          <div class="building-picker-row"><div class="building-picker-label"><span>🛡️ Форт</span><b id="fortAValue">0/15</b></div><div class="building-carousel" id="fortACarousel" data-building="fort" data-clan="A" aria-label="Уровень форта клана А"></div></div>
+          <div class="building-picker-row"><div class="building-picker-label"><span>🐉 Дракон</span><b id="dragonAValue">0/15</b></div><div class="building-carousel" id="dragonACarousel" data-building="dragon" data-clan="A" aria-label="Уровень дракона клана А"></div></div>
+        </div>
+        <div class="building-picker-clan"><h3>Клан Б</h3>
+          <div class="building-picker-row"><div class="building-picker-label"><span>🏰 Башня</span><b id="towerBValue">0/20</b></div><div class="building-carousel" id="towerBCarousel" data-building="tower" data-clan="B" aria-label="Уровень башни клана Б"></div></div>
+          <div class="building-picker-row"><div class="building-picker-label"><span>🛡️ Форт</span><b id="fortBValue">0/15</b></div><div class="building-carousel" id="fortBCarousel" data-building="fort" data-clan="B" aria-label="Уровень форта клана Б"></div></div>
+          <div class="building-picker-row"><div class="building-picker-label"><span>🐉 Дракон</span><b id="dragonBValue">0/15</b></div><div class="building-carousel" id="dragonBCarousel" data-building="dragon" data-clan="B" aria-label="Уровень дракона клана Б"></div></div>
+        </div>
+      </div>
+      <div class="buildings-result"><h3>Урон построек</h3><div class="buildings-result-table-wrap"><table class="buildings-result-table"><thead><tr><th>Клан А</th><th>Показатель</th><th>Клан Б</th></tr></thead><tbody>
+        <tr><td id="towerDamageA">0</td><th>Урон башен</th><td id="towerDamageB">0</td></tr><tr><td id="fortRestoreA">0</td><th>Восстановлено</th><td id="fortRestoreB">0</td></tr><tr><td id="dragonDamageA">0</td><th>Урон драконов</th><td id="dragonDamageB">0</td></tr>
+      </tbody></table></div></div>
+      <div class="buildings-result buildings-levels"><h3>Постройки</h3><div class="buildings-result-table-wrap"><table class="buildings-result-table"><tbody>
+        <tr><td id="towerLevelA">0/20</td><th>Башня</th><td id="towerLevelB">0/20</td></tr><tr><td id="fortLevelA">0/15</td><th>Форт</th><td id="fortLevelB">0/15</td></tr><tr><td id="dragonLevelA">0/15</td><th>Дракон</th><td id="dragonLevelB">0/15</td></tr>
+      </tbody></table></div></div>
+      <div class="buildings-net-result"><div><span>Общий урон Клана А по Клану Б</span><strong id="totalDamageA">0</strong></div><div><span>Общий урон Клана Б по Клану А</span><strong id="totalDamageB">0</strong></div><div><span>Чистая потеря защиты Клана А после Форта</span><strong id="netLossA">0</strong></div><div><span>Чистая потеря защиты Клана Б после Форта</span><strong id="netLossB">0</strong></div></div>
+      <p class="buildings-calc-note">Проценты суммируются по выбранным уровням: Башня — 1,3–3,2%; Форт — 0,6–3,4%; Дракон — 1,0–2,4%. Урон рассчитывается от базы построек противника, восстановление — от собственной базы.</p>
+    </section>
+
     <section id="playerDetail" class="player-detail hidden" role="dialog" aria-modal="true" aria-labelledby="detailName">
       <div class="player-detail-panel">
       <button id="closePlayerDetail" class="close-player-detail" type="button" aria-label="Закрыть статистику">×</button>
@@ -209,6 +239,6 @@
     <button data-mobile-mode="growth"><span class="nav-icon">↗</span>Прирост</button>
     <button id="mobilePlayer"><span class="nav-icon">♙</span>Игрок</button>
   </nav>
-  <script src="/static/app.js?v=106"></script>
+  <script src="/static/app.js?v=107"></script>
 </body>
 </html>
