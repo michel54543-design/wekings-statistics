@@ -1228,12 +1228,20 @@ setInterval(() => loadAttacks().catch(() => {}), 30000);
 
   function calculate() {
     const baseA=number(el("buildingBaseA").value), baseB=number(el("buildingBaseB").value);
-    const aTower=baseB*levelPercent("tower",levels.A.tower)/100;
-    const bTower=baseA*levelPercent("tower",levels.B.tower)/100;
-    const aDragon=baseB*levelPercent("dragon",levels.A.dragon)/100;
-    const bDragon=baseA*levelPercent("dragon",levels.B.dragon)/100;
-    const aFort=Math.min(baseA,baseA*levelPercent("fort",levels.A.fort)/100);
-    const bFort=Math.min(baseB,baseB*levelPercent("fort",levels.B.fort)/100);
+
+    // Игровое правило: база расчёта построек — защита противника
+    // плюс 25% положительной разницы защит в пользу атакующего клана.
+    const advantageA=Math.max(0,baseA-baseB)*0.25;
+    const advantageB=Math.max(0,baseB-baseA)*0.25;
+    const effectiveBaseA=baseB+advantageA;
+    const effectiveBaseB=baseA+advantageB;
+
+    const aTower=effectiveBaseA*levelPercent("tower",levels.A.tower)/100;
+    const bTower=effectiveBaseB*levelPercent("tower",levels.B.tower)/100;
+    const aDragon=effectiveBaseA*levelPercent("dragon",levels.A.dragon)/100;
+    const bDragon=effectiveBaseB*levelPercent("dragon",levels.B.dragon)/100;
+    const aFort=Math.min(baseA,effectiveBaseA*levelPercent("fort",levels.A.fort)/100);
+    const bFort=Math.min(baseB,effectiveBaseB*levelPercent("fort",levels.B.fort)/100);
     const aTotal=aTower+aDragon, bTotal=bTower+bDragon;
     const lossA=Math.min(baseA,Math.max(0,bTotal-aFort));
     const lossB=Math.min(baseB,Math.max(0,aTotal-bFort));
