@@ -1943,6 +1943,11 @@ def api_organizations():
             PlayerSnapshot.nickname,
             PlayerSnapshot.level,
             PlayerSnapshot.stat_sum,
+            PlayerSnapshot.power,
+            PlayerSnapshot.defense,
+            PlayerSnapshot.agility,
+            PlayerSnapshot.mastery,
+            PlayerSnapshot.vitality,
             group_column.label("group_name"),
             PlayerSnapshot.batch_at,
         )
@@ -1967,6 +1972,11 @@ def api_organizations():
             "nickname": row.nickname,
             "level": row.level,
             "stat_sum": row.stat_sum or 0,
+            "power": row.power,
+            "defense": row.defense,
+            "agility": row.agility,
+            "mastery": row.mastery,
+            "vitality": row.vitality,
         }
 
     organizations = []

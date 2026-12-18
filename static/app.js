@@ -329,6 +329,13 @@ function signedValue(value) {
   return `<span class="${number > 0 ? "change-up" : "change-down"}">${number > 0 ? "+" : "−"}${fmt(Math.abs(number))}</span>`;
 }
 
+function organizationMemberStats(member) {
+  const fields = [["power", "Сил"], ["defense", "Защ"], ["agility", "Лов"], ["mastery", "Маст"], ["vitality", "Жив"]];
+  return `<small class="org-player-stats">${fields.map(([key, short]) =>
+    `<span title="${metricNames[key]}: ${fmt(member[key])}"><abbr title="${metricNames[key]}">${short}</abbr> <i>${fmt(member[key])}</i></span>`
+  ).join("")}</small>`;
+}
+
 async function loadOrganizations() {
   const type = state.mode === "clans" ? "clan" : "brotherhood";
   const params = new URLSearchParams({ type, page: state.page, per_page: 50 });
@@ -362,6 +369,7 @@ async function loadOrganizations() {
         <a class="org-player-name game-profile-link" href="${gameProfileUrl(member.id)}"><span>${escapeHtml(member.nickname)}</span></a>
         <small>ур. ${member.level ?? "—"} · ${fmt(member.stat_sum)} ${gainHtml}</small>
         <button class="show-stats" data-player-id="${member.id}" title="Показать статистику" aria-label="Показать статистику игрока">▥</button>
+        ${organizationMemberStats(member)}
       </div>`
       );
     }).join("");
