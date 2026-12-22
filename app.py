@@ -544,7 +544,7 @@ EVENTS_ADMIN_HTML = r"""
 </style></head><body class="dark"><main class="page admin-events-page">
 <header class="site-header"><img class="site-mark" src="/static/wekings-gold.svg" alt=""><div class="site-heading"><p class="brand">WEKINGS</p><h1>Wekings Статистика</h1><p class="status"><i></i><span>Анализ событий авторизованного персонажа</span></p></div><a href="/" class="today-badge">На сайт</a></header>
 <div class="admin-events-title"><h2>📊 Анализ событий персонажа</h2><span>⚔️</span></div><p class="admin-events-note">Сбор событий выбранного персонажа по ID из журнала WEKINGS.</p>
-<p class="admin-events-links"><a href="/">← На сайт статистики</a> &nbsp; <a href="/admin/wekings-login">Авторизация WEKINGS</a> &nbsp; <a href="/admin/wekings-arena">⚔️ Арена</a> &nbsp; <a href="/admin/db-usage">🗄️ База данных</a></p>
+<p class="admin-events-links"><a href="/">← На сайт статистики</a> &nbsp; <a href="/admin/wekings-login">Авторизация WEKINGS</a> &nbsp; <a href="/admin/wekings-arena">⚔️ Арена</a> &nbsp; <a href="/admin/db-usage">🗄️ База данных</a> &nbsp; <a href="/admin/growth-report">📈 Отчёт по прокачке</a></p>
 <div class="admin-box"><form method="post" action="/admin/wekings-events/collect" class="admin-form"><label>ID персонажа<input name="player_id" type="number" min="1" required value="{{ player_id or '' }}"></label><label>Период<select name="days"><option value="1" {{ 'selected' if days==1 else '' }}>24 часа</option><option value="3" {{ 'selected' if days==3 else '' }}>72 часа</option><option value="7" {{ 'selected' if days==7 else '' }}>7 дней</option></select></label><button class="admin-primary" type="submit">🚀 Сканировать события</button><button class="admin-print" type="button" onclick="window.print()">🖨 Печать A4</button></form>{% if error %}<p class="err">{{error}}</p>{% endif %}{% if result %}<p class="muted">Персонаж: <b>{{result.nickname or 'определён по сессии'}}</b> · ID {{result.player_id}} · Страниц арены: {{result.arena_pages}} · Участок: {{result.garden_count}} событий · Арена: {{result.arena_count}} событий</p>{% endif %}</div>
 {% if result %}<div class="grid"><div class="stat">Всего событий<b>{{result.total_events}}</b></div><div class="stat">Арена · победы / поражения<b>{{result.arena_wins}} / {{result.arena_losses}}</b></div><div class="stat">Арена · серебро получено / потеряно<b>{{result.silver_out}} / {{result.silver_in}}</b></div><div class="stat">🐉 Дракон · атаки / урон<b>{{result.dragon_count}} / {{result.dragon_damage}}</b><small>Серебро {{result.dragon_silver}} · опыт {{result.dragon_xp}}</small></div><div class="stat">🐍 Морской Змей · атаки / урон<b>{{result.snake_count}} / {{result.snake_damage}}</b><small>Серебро {{result.snake_silver}} · мойва {{result.snake_fish}} · кристаллы {{result.snake_crystals}}</small></div><div class="stat">👑 Владыка Наёмников · атаки / урон<b>{{result.merc_count}} / {{result.merc_damage}}</b><small>Серебро {{result.merc_silver}}</small></div><div class="stat">🎣 Рыбалка · итоги<b>{{result.fishing_count}} записей</b><small>Рыб {{result.fishing_fish}} · серебро {{result.fishing_silver}} · золото {{result.fishing_gold}} · опыт {{result.fishing_xp}}</small></div><div class="stat">🌱 Участок<b>{{result.garden_count}} событий</b><small>Серебро {{result.garden_silver}} · кристаллы {{result.garden_crystals}}</small></div><div class="stat">🎁 Подарки / дополнительные награды<b>{{result.gifts}} / {{result.rewards}}</b><small>Отмычки {{result.lockpicks}}</small></div></div><div class="admin-box"><h3>📊 Краткая разбивка по категориям</h3>{% for cat,n in result.categories.items() %}<div class="event-row">{{cat}} <b style="float:right">{{n}}</b></div>{% endfor %}</div>{% endif %}
 </main></body></html>"""
@@ -2780,6 +2780,12 @@ if os.getenv("SCAN_ENABLED", "true").lower() == "true":
         replace_existing=True,
     )
 
+
+
+# Admin growth reports use existing completed snapshots; no schema changes.
+from growth_reports import register_growth_reports
+register_growth_reports(app, db, PlayerSnapshot, completed_snapshot_dates,
+                        moldova_date, _admin_required)
 
 if __name__ == "__main__":
     app.run(host="0.0.0.0", port=int(os.getenv("PORT", "5000")), debug=True)
