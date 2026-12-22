@@ -18,6 +18,37 @@ body.group-report main{max-width:1100px;padding:16px}
 .group-report footer{margin-top:10px;font-size:10px}
 @media(max-width:650px){body.group-report main{padding:10px}.group-report th,.group-report td{padding:5px 4px}.group-report .chip{padding:5px 7px}.group-report .summary{gap:4px}.group-report .actions button{padding:7px 10px;font-size:12px}}
 @media print{body.group-report main{padding:0}.detail-toggle{display:none}.group-report table{font-size:9px}.group-report th,.group-report td{padding:3px 4px}.group-report .chip{padding:4px 7px}.group-report footer{font-size:8px}}
+
+/* Fit exported reports to a portrait page without shrinking the text. */
+@media print{
+ @page{size:A4 portrait;margin:10mm}
+ html,body{width:auto;min-width:0}
+ main,body.group-report main{width:100%;max-width:none;padding:0}
+ h1,.group-report h1{font-size:20pt}
+ h2,.group-report h2{font-size:15pt;margin:12pt 0 6pt}
+ .sub{font-size:10pt}
+ .summary,.group-report .summary{gap:5pt;margin:10pt 0}
+ .chip,.group-report .chip{font-size:9pt;padding:5pt 7pt}
+ .chip b,.group-report .chip b{font-size:10pt}
+ table,.group-report table{table-layout:fixed;width:100%;font-size:11pt;white-space:normal}
+ th,.group-report th{font-size:9pt;line-height:1.3}
+ th,td,.group-report th,.group-report td{padding:7pt 3pt;overflow-wrap:anywhere}
+ th:first-child,td:first-child{width:25%;text-align:left}
+ .base{font-size:8pt}
+ .gain{font-size:11pt}
+ .member-meta{font-size:8pt}
+ footer,.group-report footer{font-size:8pt;line-height:1.4;margin-top:10pt}
+}
+
+/* Keep parameter columns sized to their contents, instead of spreading them across the page. */
+.group-report table{width:auto;table-layout:auto}
+.group-report th,.group-report td{white-space:nowrap;padding-left:8px;padding-right:8px}
+.group-report th:first-child,.group-report td:first-child{width:auto;white-space:normal;min-width:125px;max-width:190px}
+@media print{
+ table,.group-report table{width:auto;table-layout:auto}
+ th,td,.group-report th,.group-report td{padding:7pt 5pt;white-space:nowrap;overflow-wrap:normal}
+ th:first-child,td:first-child,.group-report th:first-child,.group-report td:first-child{width:auto;min-width:85pt;max-width:130pt;white-space:normal;overflow-wrap:anywhere}
+}
 </style></head><body class="{{'group-report' if kind in ('clan','brotherhood') else ''}}"><main>
 <nav><a href="/">← Статистика</a><a href="/admin/wekings-events">События</a><a href="/admin/db-usage">База данных</a></nav>
 <h1>Отчёт по прокачке</h1><div class="sub">WEKINGS · параметры и прирост за выбранный период</div>
