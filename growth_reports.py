@@ -1,4 +1,4 @@
-"""Read-only, admin-only reports over completed daily snapshots."""
+"""Read-only public reports over completed daily snapshots."""
 from datetime import date, timedelta
 from flask import request, render_template, jsonify
 from sqlalchemy.orm import aliased
@@ -14,11 +14,9 @@ def register_growth_reports(app, db, Snapshot, completed_dates, local_date, requ
             return '—'
         return (('+' if value > 0 and signed else '') + f'{value:,}').replace(',', ' ')
 
+    @app.get('/growth-report/names')
     @app.get('/admin/growth-report/names')
     def growth_report_names():
-        denied = require_admin()
-        if denied is not None:
-            return denied
         kind = request.args.get('kind', 'nickname')
         if kind not in ('nickname', 'clan', 'brotherhood'):
             return jsonify([]), 400
@@ -40,11 +38,9 @@ def register_growth_reports(app, db, Snapshot, completed_dates, local_date, requ
             query = query.filter(column.icontains(term, autoescape=True))
         return jsonify([row[0] for row in query.distinct().order_by(column).limit(40)])
 
+    @app.get('/growth-report')
     @app.get('/admin/growth-report')
     def growth_report():
-        denied = require_admin()
-        if denied is not None:
-            return denied
         today = date.today()
         dates = sorted(completed_dates())
         if dates:

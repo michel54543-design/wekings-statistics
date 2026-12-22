@@ -31,13 +31,12 @@ class GrowthReportTests(unittest.TestCase):
         with self.client.session_transaction() as session:
             session['wekings_admin'] = True
 
-    def test_private_routes(self):
-        for url in ['/admin/growth-report', '/admin/growth-report/names']:
-            self.assertEqual(self.client.get(url).status_code, 302)
+    def test_public_routes(self):
+        for url in ['/growth-report', '/growth-report/names']:
+            self.assertEqual(self.client.get(url).status_code, 200)
 
     def test_group_missing_baseline_and_negative(self):
-        self.login()
-        r = self.client.get('/admin/growth-report', query_string=dict(generate=1,kind='clan',name='Север',start='2026-12-01',end='2026-12-08'))
+        r = self.client.get('/growth-report', query_string=dict(generate=1,kind='clan',name='Север',start='2026-12-01',end='2026-12-08'))
         self.assertEqual(r.status_code, 200)
         text=r.get_data(as_text=True)
         self.assertIn('+7', text)
@@ -45,24 +44,27 @@ class GrowthReportTests(unittest.TestCase):
         self.assertIn('Без начального снимка: 1', text)
         self.assertNotIn('+500', text)
         self.assertIn('Новичок', text)
+        self.assertNotIn('window.print', text)
+        self.assertNotIn('Скачать PDF', text)
+        self.assertNotIn('/admin/db-usage', text)
 
     def test_player_daily_and_invalid_period(self):
         self.login()
         args=dict(generate=1,kind='nickname',name='Викинг',start='2026-12-01',end='2026-12-08')
-        text=self.client.get('/admin/growth-report',query_string=args).get_data(as_text=True)
+        text=self.client.get('/growth-report',query_string=args).get_data(as_text=True)
         self.assertIn('По дням', text)
         self.assertIn('04.12.2026', text)
         self.assertIn('+3', text)
         self.assertIn('+4', text)
         args['end']='2026-12-01'
-        self.assertIn('Дата окончания должна', self.client.get('/admin/growth-report',query_string=args).get_data(as_text=True))
+        self.assertIn('Дата окончания должна', self.client.get('/growth-report',query_string=args).get_data(as_text=True))
 
     def test_names_and_no_snapshots(self):
         self.login()
-        self.assertEqual(self.client.get('/admin/growth-report/names?kind=clan&q=Сев').json,['Север'])
-        self.assertEqual(self.client.get('/admin/growth-report/names?kind=invalid').status_code,400)
-        self.assertEqual(self.client.get('/admin/growth-report/names?kind=clan&end=2026-11-01').json,[])
-        self.assertEqual(self.client.get('/admin/growth-report').status_code,200)
+        self.assertEqual(self.client.get('/growth-report/names?kind=clan&q=Сев').json,['Север'])
+        self.assertEqual(self.client.get('/growth-report/names?kind=invalid').status_code,400)
+        self.assertEqual(self.client.get('/growth-report/names?kind=clan&end=2026-11-01').json,[])
+        self.assertEqual(self.client.get('/growth-report').status_code,200)
 
 if __name__ == '__main__':
     unittest.main()

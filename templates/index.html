@@ -20,7 +20,7 @@
         <p class="status"><i></i><span id="statusText">Проверяем состояние базы…</span></p>
       </div>
       <time id="todayBadge" class="today-badge"></time>
-      {% if is_admin %}<a href="/admin/growth-report" style="color:#e5c45d;font-size:13px;white-space:nowrap">📈 Отчёт по прокачке</a><a href="/admin/wekings-events" style="margin-left:auto;color:#9cf;font-size:13px;white-space:nowrap">📋 События</a>{% endif %}
+      {% if is_admin %}<a href="/admin/wekings-events" style="margin-left:auto;color:#9cf;font-size:13px;white-space:nowrap">📋 События</a>{% endif %}
     </header>
 
     <div class="game-origin-setting">
@@ -54,6 +54,7 @@
       <button id="yesterdayTopsToggle" class="yesterday-tops-toggle" type="button" aria-expanded="false"><span class="mode-icon">🏆</span>Топы вчера</button>
       <button id="luckToggle" class="yesterday-tops-toggle luck-menu-button" type="button" aria-expanded="false"><span class="mode-icon">⚔</span>Расчёт удачи</button>
       <button id="buildingsCalcToggle" class="yesterday-tops-toggle buildings-calc-menu-button" type="button" aria-expanded="false"><span class="mode-icon">🧮</span>Расчёт построек</button>
+      <a href="/growth-report" style="display:inline-flex;align-items:center;gap:6px;padding:10px 14px;color:#e5c45d;text-decoration:none;white-space:nowrap">📈 Отчёт по прокачке</a>
     </nav>
 
     <section id="todayTopsPanel" class="yesterday-tops-panel hidden" aria-live="polite">
