@@ -26,7 +26,13 @@ const metricNames = {
 };
 const $ = (id) => document.getElementById(id);
 const fmt = (v) => v == null ? "—" : Number(v).toLocaleString("ru-RU");
-const dateText = (value) => new Date(value).toLocaleString("ru-RU", {day:"2-digit",month:"2-digit",year:"numeric",hour:"2-digit",minute:"2-digit"});
+const GAME_ZONE = "Europe/Moscow";
+function gameTimestamp(value) {
+  // SQLite may return UTC timestamps without an offset.
+  return new Date(typeof value === "string" && /[T ]\d\d:\d\d/.test(value) &&
+    !/(?:Z|[+-]\d{2}:?\d{2})$/i.test(value) ? value + "Z" : value);
+}
+const dateText = (value) => gameTimestamp(value).toLocaleString("ru-RU", {timeZone: GAME_ZONE, day:"2-digit",month:"2-digit",year:"numeric",hour:"2-digit",minute:"2-digit"});
 const detailMetricKeys = Object.keys(metricNames);
 const rankBadge = rank => rank < 4
   ? `<span class="rank-medal place-${rank}">${rank}</span>`
@@ -279,7 +285,7 @@ async function loadStatus() {
   $("statusText").textContent = data.running
     ? `Сейчас проверяется игрок №${fmt(data.current_player_id)}`
     : data.last_error ? "Обновление временно приостановлено — продолжится автоматически" : data.finished_at
-      ? `Последнее обновление: ${new Date(data.finished_at).toLocaleString("ru-RU")}`
+      ? `Последнее обновление: ${dateText(data.finished_at)} МСК`
       : "Первый сбор данных ещё не запущен";
   if (state.finishedAt !== undefined && state.finishedAt !== data.finished_at && data.finished_at) {
     state.datesLoaded = false;
@@ -290,24 +296,14 @@ async function loadStatus() {
 
 function fillDates(dates, selectedFrom, selectedTo) {
   if (!dates?.length) return;
-  const dayKey = value => {
-    const date = new Date(value);
-    return `${date.getFullYear()}-${date.getMonth()}-${date.getDate()}`;
-  };
-  const seenDays = new Set();
-  const dailyDates = dates.filter(value => {
-    const key = dayKey(value);
-    if (seenDays.has(key)) return false;
-    seenDays.add(key);
-    return true;
+  const formatter = new Intl.DateTimeFormat("ru-RU", {
+    timeZone: GAME_ZONE, day: "2-digit", month: "2-digit", year: "numeric"
   });
-  const snapshotDateText = value => new Date(value).toLocaleDateString("ru-RU", {
-    day: "2-digit",
-    month: "2-digit",
-    year: "numeric"
-  });
+  const snapshotDateText = value => formatter.format(gameTimestamp(value));
+  // The API already selects one completed snapshot per game day.
+  const dailyDates = dates;
   const options = dailyDates.map(value =>
-    `<option value="${value}">Отчёт за ${snapshotDateText(value)}</option>`
+    `<option value="${value}">Отчёт за ${snapshotDateText(value)} МСК</option>`
   ).join("");
   $("dateFrom").innerHTML = options;
   $("dateTo").innerHTML = options;
@@ -825,7 +821,7 @@ async function loadPlayers() {
 
 const lifeState = { period: "now", loaded: false };
 function lifeDateText(value) {
-  return new Date(value).toLocaleString("ru-RU",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"});
+  return gameTimestamp(value).toLocaleString("ru-RU", {timeZone: GAME_ZONE, day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"});
 }
 async function loadLife(period=lifeState.period) {
   lifeState.period=period;
@@ -1151,7 +1147,7 @@ $("luckCalculate").onclick = () => calculateLuck().catch(error => {
 $("luckCopy").onclick = copyLuck;
 
 $("todayBadge").textContent = new Date().toLocaleDateString("ru-RU", {
-  day: "2-digit", month: "short"
+  timeZone: GAME_ZONE, day: "2-digit", month: "short"
 }).replace(".", "").toUpperCase();
 const gameOriginSelect = $("gameOriginSelect");
 if (gameOriginSelect) {

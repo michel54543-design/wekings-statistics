@@ -23,13 +23,16 @@ def normalize_database_url(value: str) -> str:
     return value
 
 
-def moldova_date(value):
-    """Дата отчёта по времени Молдовы, даже если БД вернула naive UTC."""
+GAME_TZ = ZoneInfo("Europe/Moscow")
+
+
+def game_date(value):
+    """Дата отчёта по игровому времени (МСК), даже если БД вернула naive UTC."""
     if value is None:
         return None
     if value.tzinfo is None:
         value = value.replace(tzinfo=timezone.utc)
-    return value.astimezone(ZoneInfo("Europe/Chisinau")).date()
+    return value.astimezone(GAME_TZ).date()
 
 
 def _as_utc(value):
@@ -1142,6 +1145,7 @@ def _ensure_daily_top_cache_table():
 
 
 def _daily_top_load(kind, report_date):
+    kind = f"msk_{kind}"
     try:
         row = DailyTopCache.query.filter_by(kind=kind, report_date=report_date).first()
         if not row:
@@ -1153,6 +1157,7 @@ def _daily_top_load(kind, report_date):
 
 
 def _daily_top_save(kind, report_date, payload):
+    kind = f"msk_{kind}"
     _ensure_daily_top_cache_table()
     now = datetime.now(timezone.utc)
     row = DailyTopCache.query.filter_by(kind=kind, report_date=report_date).first()
@@ -1219,7 +1224,7 @@ def _cleanup_old_snapshots(force=False):
     Правило хранения:
       * последние SNAPSHOT_KEEP_ALL_DAYS дней — все снимки;
       * следующие дни до SNAPSHOT_KEEP_DAILY_DAYS — только последний снимок
-        каждого календарного дня по времени Молдовы;
+        каждого календарного дня по игровому времени (МСК);
       * старше SNAPSHOT_KEEP_DAILY_DAYS — удалить полностью.
 
     Очистка идёт небольшими транзакциями, поэтому обычная работа сайта не
@@ -1236,7 +1241,6 @@ def _cleanup_old_snapshots(force=False):
     if not db.engine.dialect.name in {"postgresql", "sqlite"}:
         return {"skipped": True, "reason": "unsupported database"}
 
-    tz = ZoneInfo("Europe/Chisinau")
     now = datetime.now(timezone.utc)
     all_cutoff = now - timedelta(days=SNAPSHOT_KEEP_ALL_DAYS)
     daily_cutoff = now - timedelta(days=SNAPSHOT_KEEP_DAILY_DAYS)
@@ -1266,7 +1270,7 @@ def _cleanup_old_snapshots(force=False):
             if batch is None:
                 continue
             if batch >= daily_cutoff:
-                day = moldova_date(batch)
+                day = game_date(batch)
                 if day not in daily_keep:
                     daily_keep[day] = batch
 
@@ -1331,7 +1335,7 @@ def _cleanup_old_snapshots(force=False):
 
 def _calculate_daily_top_payload(report_date, kind):
     dates = _life_snapshot_dates()
-    day_dates = sorted(dt for dt in dates if moldova_date(dt) == report_date)
+    day_dates = sorted(dt for dt in dates if game_date(dt) == report_date)
     if len(day_dates) < 2:
         return {"ready": False, "tops": [], "date": report_date.isoformat()}
     before_at, current_at = day_dates[0], day_dates[-1]
@@ -1349,7 +1353,7 @@ def _warm_daily_top_cache_after_scan():
     Вчерашний результат после закрытия дня больше не пересчитываем.
     """
     _ensure_daily_top_cache_table()
-    today = moldova_date(datetime.now(timezone.utc))
+    today = game_date(datetime.now(timezone.utc))
     yesterday = today - timedelta(days=1)
 
     # Сегодня может измениться после каждого нового снимка — обновляем готовый результат.
@@ -1376,7 +1380,7 @@ def api_life():
         return jsonify(ready=False, events=[], heroes=[], period=period)
     latest = dates[0]
     if period == "today":
-        same_day = [d for d in dates if moldova_date(d) == moldova_date(latest)]
+        same_day = [d for d in dates if game_date(d) == game_date(latest)]
         previous = same_day[-1] if len(same_day) > 1 else dates[1]
     elif period == "7d":
         target = _as_utc(latest) - timedelta(days=7)
@@ -1547,7 +1551,7 @@ def _build_delta_tops(before_at, current_at):
 
 @app.get("/api/today-tops")
 def api_today_tops():
-    today = moldova_date(datetime.now(timezone.utc))
+    today = game_date(datetime.now(timezone.utc))
     # Сначала читаем постоянный результат из БД — без пересчёта игроков.
     cached_db = _daily_top_load("today", today)
     if cached_db is not None:
@@ -1564,7 +1568,7 @@ def api_today_tops():
 
 @app.get("/api/yesterday-tops")
 def api_yesterday_tops():
-    yesterday = moldova_date(datetime.now(timezone.utc)) - timedelta(days=1)
+    yesterday = game_date(datetime.now(timezone.utc)) - timedelta(days=1)
     # Вчерашние топы постоянные: один раз рассчитали и дальше только SELECT из БД.
     cached_db = _daily_top_load("yesterday", yesterday)
     if cached_db is not None:
@@ -1588,7 +1592,7 @@ def api_life_summary():
         return jsonify(ready=False)
 
     latest = dates[0]
-    same_day = [d for d in dates if moldova_date(d) == moldova_date(latest)]
+    same_day = [d for d in dates if game_date(d) == game_date(latest)]
     day_start = same_day[-1] if len(same_day) > 1 else dates[1]
 
     current = PlayerSnapshot.query.filter_by(batch_at=latest).all()
@@ -1706,7 +1710,7 @@ def completed_snapshot_dates():
     trusted = []
     seen_days = set()
     for value in candidates:
-        day = moldova_date(value)
+        day = game_date(value)
         if day in seen_days:
             continue
         seen_days.add(day)
@@ -2785,7 +2789,7 @@ if os.getenv("SCAN_ENABLED", "true").lower() == "true":
 # Admin growth reports use existing completed snapshots; no schema changes.
 from growth_reports import register_growth_reports
 register_growth_reports(app, db, PlayerSnapshot, completed_snapshot_dates,
-                        moldova_date, _admin_required)
+                        game_date, _admin_required)
 
 if __name__ == "__main__":
     app.run(host="0.0.0.0", port=int(os.getenv("PORT", "5000")), debug=True)
