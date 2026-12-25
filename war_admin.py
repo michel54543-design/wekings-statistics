@@ -1,12 +1,13 @@
 """Read-only view of clan war registrations."""
 import re
+from contextlib import contextmanager
 from itertools import zip_longest
 from urllib.parse import urljoin, urlsplit, parse_qs
 from bs4 import BeautifulSoup
 from flask import request, render_template, make_response
 from requests import RequestException
 
-TABS = ('Ожидают одобрения', 'Назначены', 'Идут', 'Завершены')
+TABS = ('Ожидают одобрения', 'Назначены', 'Идут', 'Завершены', 'Архив')
 INDEX = '/moderation/wars?filter=declared'
 FIELDS = ('power', 'defense', 'agility', 'mastery', 'vitality')
 
@@ -105,44 +106,57 @@ def load(get, tab, wid, lookup):
         return data
     if wid not in wars:
         raise ValueError('Война отсутствует в выбранном списке.')
+    return dict(data, **report(get, wid, lookup))
+
+
+def report(get, wid, lookup):
     info = sides(get(f'/clan/war/{wid}'), wid)
     groups = [roster(get(path), size) for _, size, path in info]
     rows, totals = compare(groups, lookup(groups[0] + groups[1]))
-    return dict(data, info=info, rows=rows, totals=totals)
+    return dict(info=info, rows=rows, totals=totals)
 
 
 def readable(url):
     if url.path == '/moderation/wars':
-        return bool(re.fullmatch(r'(?:filter=[a-zA-Z_-]+)?', url.query))
+        return not url.query or all(re.fullmatch(r'filter=[a-zA-Z_-]+|page=[0-9]+', x)
+                                    for x in url.query.split('&'))
     return not url.query and bool(re.fullmatch(
         r'/clan/war/[0-9]+(?:/warriors/(?:attacker|defender))?/?', url.path))
 
 
-def register_wars(app, guard, Player):
+@contextmanager
+def game_reader():
+    from scraper import _session, BASE_URL, TIMEOUT
+    with _session(saved=True) as client:
+        def get(path):
+            url = urlsplit(urljoin(BASE_URL + '/', path))
+            if (url.scheme != 'https' or url.netloc != urlsplit(BASE_URL).netloc
+                or not readable(url)):
+                raise ValueError('Нужно уточнить формат ссылки на состав.')
+            r = client.get(url.geturl(), timeout=TIMEOUT, allow_redirects=False)
+            if r.status_code != 200:
+                raise ValueError('Проверьте вход в игру и права на модерацию.')
+            return BeautifulSoup(r.content, 'html.parser', from_encoding='utf-8')
+        yield get
+
+
+def register_wars(app, guard, Player, cache=None):
     @app.get('/admin/wars')
     def admin_wars():
         denied = guard()
         if denied is not None:
             return denied
-        from scraper import _session, BASE_URL, TIMEOUT
         tab = request.args.get('tab', 1, type=int)
         wid = request.args.get('war', type=int)
         def lookup(ids):
             return {p.id: p for p in Player.query.filter(Player.id.in_(ids)).all()}
-        with _session(saved=True) as client:
-            def get(path):
-                url = urlsplit(urljoin(BASE_URL + '/', path))
-                if (url.scheme != 'https' or url.netloc != urlsplit(BASE_URL).netloc
-                    or not readable(url)):
-                    raise ValueError('Нужно уточнить формат ссылки на состав.')
-                r = client.get(url.geturl(), timeout=TIMEOUT, allow_redirects=False)
-                if r.status_code != 200:
-                    raise ValueError('Проверьте вход в игру и права на модерацию.')
-                return BeautifulSoup(r.content, 'html.parser', from_encoding='utf-8')
+        data = cache(tab, wid) if cache else None
+        if data is None:
             try:
-                data = load(get, tab, wid, lookup)
-            except (RequestException, ValueError) as exc:
-                data = dict(error=str(exc) if type(exc) is ValueError else 'Ответ игры недоступен.')
+                with game_reader() as get:
+                    data = load(get, tab, wid, lookup)
+            except (RequestException, ValueError):
+                data = dict(error='Не удалось загрузить войну. Проверьте вход и составы.')
         response = make_response(render_template('wars.html', tabs=TABS, tab=tab, wid=wid, **data))
         response.headers['Cache-Control'] = 'private, no-store'
         return response

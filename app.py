@@ -398,7 +398,9 @@ def _admin_required():
     return redirect("/wekings-login")
 
 from war_admin import register_wars
-register_wars(app, _admin_required, Player)
+from war_scan import setup as setup_wars, schedule as schedule_wars
+war_cache, scan_wars = setup_wars(app, db, Player)
+register_wars(app, _admin_required, Player, war_cache)
 
 def _format_bytes(value):
     try:
@@ -2655,6 +2657,7 @@ start_optional_db_maintenance()
 if os.getenv("SCAN_ENABLED", "true").lower() == "true":
     scheduler = BackgroundScheduler(timezone="Europe/Chisinau")
     scheduler.start()
+    schedule_wars(scheduler, scan_wars)
 
     def start_hourly_scan_if_needed():
         """Обновляет сегодняшний снимок раз в час.
