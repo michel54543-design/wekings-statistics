@@ -409,33 +409,80 @@ async function loadOrganizations() {
 
 // Авточерновик распределения удачи. Локальное сохранение, отдельно по дате и братству.
 // Не подключается к статистическим API и не изменяет серверные данные.
-function luckDraftDateKey() {
-  return new Intl.DateTimeFormat("en-CA", {timeZone:"Europe/Chisinau", year:"numeric", month:"2-digit", day:"2-digit"}).format(new Date());
+let luckRoster = null;
+let rosterRequest = 0;
+const lastTeamKey = "wekings_luck_last_team";
+function luckDraftKey() { return "wekings_luck_v3_" + encodeURIComponent(state.luckBrotherhood); }
+function awayIds() {
+  return [...document.querySelectorAll(".luck-away:checked")].map(c => Number(c.dataset.playerId));
 }
-function luckDraftKey() { return `wekings_luck_draft_v2_${luckDraftDateKey()}_${encodeURIComponent(state.luckBrotherhood || "unknown")}`; }
+function syncAway() {
+  const away = new Set(awayIds());
+  $("luckAwayCount").textContent = away.size;
+  document.querySelectorAll(".luck-potion-check").forEach(c => {
+    c.disabled = away.has(Number(c.dataset.playerId));
+    if (c.disabled) c.checked = false;
+    c.closest("label").style.opacity = c.disabled ? "0.45" : "";
+  });
+}
+function invalidateLuck() {
+  luckRevision++;
+  state.luckText = "";
+  $("luckActions").classList.add("hidden");
+  $("luckSummary").textContent = "";
+  $("luckResults").textContent = "";
+}
+function saveCurrentLuck() {
+  saveLuckDraft($("luckMemberBox").classList.contains("hidden") ? "potion" : "members");
+}
+$("luckReset").onclick = () => {
+  if (!luckRoster || !confirm("Сбросить все настройки братства «" + state.luckBrotherhood + "» на этом устройстве?")) return;
+  try {
+    localStorage.removeItem(luckDraftKey());
+    localStorage.removeItem(lastTeamKey);
+  } catch (_) { updateLuckDraftStatus("Не удалось сбросить настройки"); return; }
+  clearLuckSelection();
+  $("luckSubtitle").textContent = "Выберите братство";
+  $("luckPriority").querySelector('[value="power"]').checked = true;
+  updateLuckRule();
+  updateLuckDraftStatus("Настройки сброшены");
+};
 function readLuckDraft() { try { return JSON.parse(localStorage.getItem(luckDraftKey()) || "null"); } catch (_) { return null; } }
 function updateLuckDraftStatus(message, saved = false) { const el = $("luckDraftStatus"); if (!el) return; el.textContent = message; el.classList.toggle("saved", saved); }
 function saveLuckDraft(step = "members") {
   try {
-    if (!state.luckBrotherhood) return;
+    if (!state.luckBrotherhood || !luckRoster?.length) return;
+    invalidateLuck();
     const selected = [...document.querySelectorAll(".luck-member-check:checked")].map(check => ({id:Number(check.dataset.playerId), amount:Number(document.querySelector(`.luck-member-amount[data-player-id=\"${check.dataset.playerId}\"]`)?.value || 5), order:Number(check.dataset.selectionOrder || 0)}));
     const potion = [...document.querySelectorAll(".luck-potion-check:checked")].map(c => Number(c.dataset.playerId));
-    if (!selected.length && !potion.length) { localStorage.removeItem(luckDraftKey()); updateLuckDraftStatus("Изменения сохраняются автоматически"); return; }
-    localStorage.setItem(luckDraftKey(), JSON.stringify({version:2,date:luckDraftDateKey(),brotherhood:state.luckBrotherhood,step,selected,potion,savedAt:Date.now()}));
-    updateLuckDraftStatus("✓ Черновик сохранён на этом устройстве", true);
+    localStorage.setItem(luckDraftKey(), JSON.stringify({version:3,away:awayIds(),priority:$("luckPriority").querySelector(":checked").value,brotherhood:state.luckBrotherhood,step,selected,potion,savedAt:Date.now()}));
+    updateLuckDraftStatus("✓ Сохранено в этом браузере до ручного сброса", true);
   } catch (_) { updateLuckDraftStatus("Не удалось сохранить черновик — проверьте память браузера"); }
 }
 function restoreLuckDraft(players) {
   const draft=readLuckDraft();
-  if (!draft || draft.date!==luckDraftDateKey() || draft.brotherhood!==state.luckBrotherhood) { updateLuckDraftStatus("Изменения сохраняются автоматически"); return; }
-  let restored=0;
-  (draft.potion||[]).forEach(id=>{const c=document.querySelector(`.luck-potion-check[data-player-id=\"${id}\"]`);if(c){c.checked=true;restored++;}});
-  (draft.selected||[]).sort((a,b)=>a.order-b.order).forEach(item=>{const c=document.querySelector(`.luck-member-check[data-player-id=\"${item.id}\"]`);if(!c)return;c.checked=true;c.dataset.selectionOrder=String(item.order||0);restored++;const choices=document.querySelector(`.luck-member-choices[data-player-id=\"${item.id}\"]`);if(choices){choices.querySelectorAll(".luck-member-choice").forEach(b=>{b.disabled=false;b.classList.toggle("active",Number(b.dataset.amount)===Number(item.amount));});const hidden=choices.querySelector(".luck-member-amount");if(hidden)hidden.value=String(item.amount);}});
+  if (!draft || draft.brotherhood!==state.luckBrotherhood) { updateLuckDraftStatus("Изменения сохраняются автоматически"); return; }
+  $("luckPriority").querySelector(draft.priority === "stats" ? '[value="stats"]' : '[value="power"]').checked = true;
+  updateLuckRule();
+  document.querySelectorAll(".luck-away").forEach(c => c.checked = (draft.away || []).includes(Number(c.dataset.playerId)));
+  (draft.potion||[]).forEach(id=>{const c=document.querySelector(`.luck-potion-check[data-player-id=\"${id}\"]`);if(c){c.checked=true;}});
+  (draft.selected||[]).sort((a,b)=>a.order-b.order).forEach(item=>{const c=document.querySelector(`.luck-member-check[data-player-id=\"${item.id}\"]`);if(!c)return;c.checked=true;c.dataset.selectionOrder=String(item.order||0);const choices=document.querySelector(`.luck-member-choices[data-player-id=\"${item.id}\"]`);if(choices){choices.querySelectorAll(".luck-member-choice").forEach(b=>{b.disabled=false;b.classList.toggle("active",Number(b.dataset.amount)===Number(item.amount));});const hidden=choices.querySelector(".luck-member-amount");if(hidden)hidden.value=String(item.amount);}});
   if(draft.step==="members"){$("luckPotionBox").classList.add("hidden");$("luckMemberBox").classList.remove("hidden");}else{$("luckPotionBox").classList.remove("hidden");$("luckMemberBox").classList.add("hidden");}
-  updateLuckDraftStatus(restored?"↻ Ваш сегодняшний черновик восстановлен":"Изменения сохраняются автоматически",restored>0);updateLuckCalculateState();updateLuckPotionState();
+  syncAway();
+  updateLuckDraftStatus("Настройки восстановлены в этом браузере", true);updateLuckCalculateState();updateLuckPotionState();
 }
 
 function renderLuckMembers(players) {
+  luckRoster = players;
+  $("luckSettings").classList.remove("hidden");
+  $("luckAway").open = !readLuckDraft();
+  $("luckAwayMembers").innerHTML = players.map(p => `
+    <label class="luck-member-row">
+      <input class="luck-away" type="checkbox" data-player-id="${p.id}">
+      <span class="luck-member-name"><b>${escapeHtml(p.nickname)}</b><small>ур. ${p.level}</small></span>
+    </label>`).join("");
+  $("luckAwayMembers").onchange = () => { syncAway(); saveCurrentLuck(); };
+  $("luckAwayCount").textContent = "0";
   const potionBox = $("luckPotionBox");
   const potionList = $("luckPotionMembers");
   const box = $("luckMemberBox");
@@ -496,6 +543,8 @@ function renderLuckMembers(players) {
   });
   updateLuckCalculateState();
   restoreLuckDraft(players);
+  selectionOrder = Math.max(0, ...[...list.querySelectorAll(".luck-member-check")].map(c => Number(c.dataset.selectionOrder || 0)));
+  if (players.length && !readLuckDraft()) saveCurrentLuck();
 }
 
 function updateLuckPotionState() {
@@ -509,6 +558,15 @@ function updateLuckCalculateState() {
 }
 
 async function loadLuckMembers(brotherhood) {
+  const seq = ++rosterRequest;
+  luckRoster = null;
+  invalidateLuck();
+  $("luckSettings").classList.add("hidden");
+  $("luckPotionContinue").disabled = true;
+  if (state.luckBrotherhood && state.luckBrotherhood !== brotherhood) {
+    $("luckPriority").querySelector('[value="power"]').checked = true;
+    updateLuckRule();
+  }
   state.luckBrotherhood = brotherhood;
   state.luckText = "";
   $("luckSubtitle").textContent = `Братство: ${brotherhood}`;
@@ -520,22 +578,18 @@ async function loadLuckMembers(brotherhood) {
   const response = await fetch(`/api/luck/members?brotherhood=${encodeURIComponent(brotherhood)}`);
   const data = await response.json();
   if (!response.ok) throw new Error(data.error || "Не удалось загрузить участников");
+  if (seq !== rosterRequest) return;
+  try { localStorage.setItem(lastTeamKey, brotherhood); } catch (_) {}
   renderLuckMembers(data.players || []);
 }
 
 let luckRevision = 0;
-$("luckPriority").onchange = () => {
-  luckRevision++;
+function updateLuckRule() {
   $("luckRule").textContent = $("luckPriority").querySelector(":checked").value === "stats"
     ? "В каждой группе сравниваем сумму силы, защиты, ловкости и мастерства без живучести. Чем больше сумма, тем раньше игрок раздаёт удачу."
     : "В каждой группе первыми раздают игроки с большей силой.";
-  if (!$("luckMemberBox").classList.contains("hidden") && !document.querySelector(".luck-member-check:checked")) return;
-  if ($("luckMemberBox").classList.contains("hidden")) return;
-  state.luckText = "";
-  $("luckActions").classList.add("hidden");
-  $("luckSummary").textContent = "";
-  $("luckResults").textContent = "Способ раздачи изменён. Рассчитайте удачу заново.";
-};
+ }
+$("luckPriority").onchange = () => { updateLuckRule(); saveCurrentLuck(); };
 
 async function calculateLuck() {
   const revision = ++luckRevision;
@@ -553,7 +607,7 @@ async function calculateLuck() {
   const response = await fetch("/api/luck", {
     method: "POST",
     headers: {"Content-Type": "application/json"},
-    body: JSON.stringify({brotherhood: state.luckBrotherhood, requests, potion_users, priority})
+    body: JSON.stringify({brotherhood: state.luckBrotherhood, requests, potion_users, priority, away: awayIds()})
   });
   const data = await response.json();
   if (revision !== luckRevision) return;
@@ -581,6 +635,7 @@ async function calculateLuck() {
 
 async function loadLuckBrotherhoods() {
   const input = $("luckBrotherhoodSearch");
+  try { state.luckBrotherhood ||= localStorage.getItem(lastTeamKey) || ""; } catch (_) {}
   state.luckBrotherhoods = [];
   input.value = state.luckBrotherhood || "";
   input.placeholder = "Загрузка братств…";
@@ -646,6 +701,11 @@ async function selectLuckBrotherhood(name) {
 }
 
 function clearLuckSelection() {
+  ++rosterRequest;
+  luckRoster = null;
+  invalidateLuck();
+  $("luckSettings").classList.add("hidden");
+  $("luckPotionBox").classList.add("hidden");
   state.luckBrotherhood = "";
   state.luckText = "";
   $("luckBrotherhoodSearch").value = "";
@@ -1164,7 +1224,7 @@ $("luckPotionContinue").onclick = () => {
 
 $("luckSelectAll").onclick = () => {
   document.querySelectorAll(".luck-member-check").forEach(check => {
-    check.checked = true;
+    if (!check.checked) { check.checked = true; check.onchange(); }
     const choices = document.querySelector(`.luck-member-choices[data-player-id="${check.dataset.playerId}"]`);
     if (choices) choices.querySelectorAll(".luck-member-choice").forEach(button => { button.disabled = false; });
   });
