@@ -160,6 +160,14 @@
         </label>
       </div>
       <div id="luckDraftStatus" class="luck-draft-status">Изменения сохраняются автоматически</div>
+      <div id="luckSettings" class="hidden">
+        <details class="luck-member-box" id="luckAway">
+          <summary style="cursor:pointer;padding:10px 0;color:#edc476;font-weight:700">В запое · <span id="luckAwayCount">0</span></summary>
+          <p>Отметьте тех, кто не может желать удачу. Получать её они могут.</p>
+          <div id="luckAwayMembers" class="luck-members"></div>
+        </details>
+        <div class="luck-member-tools"><button id="luckReset" type="button">Сбросить настройки братства</button></div>
+      </div>
       <div id="luckPotionBox" class="luck-member-box hidden">
         <div class="luck-member-head"><strong>🧪 Кто пьёт Зелье Обновления Пожеланий?</strong><span>Выберите игроков, которые используют зелье. Для них лимит пожеланий увеличится с 3 до 6.</span></div>
         <div id="luckPotionMembers" class="luck-members"></div>
@@ -267,6 +275,6 @@
     <button data-mobile-mode="growth"><span class="nav-icon">↗</span>Прирост</button>
     <button id="mobilePlayer"><span class="nav-icon">♙</span>Игрок</button>
   </nav>
-  <script src="/static/app.js?v=118"></script>
+  <script src="/static/app.js?v=119"></script>
 </body>
 </html>
