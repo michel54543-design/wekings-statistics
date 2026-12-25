@@ -57,3 +57,29 @@ class AccessTest(TestCase):
         self.assertEqual(a.post('/wars/logout',data=dict(csrf=token)).status_code,303)
         self.assertEqual(a.get(wars).status_code,302)
         self.assertEqual(admin.get(wars).status_code,200)
+
+        def custom(n, value, repeat=None):
+            form=page(admin,panel).select('article')[n-1].select('form')[-1]
+            fields={i['name']:i['value'] for i in form.select('input[type=hidden]')}
+            return admin.post(panel,data=dict(fields,action='custom',new_password=value,
+                                             repeat_password=value if repeat is None else repeat))
+        chosen='Пример-12345!'
+        self.assertEqual(enter(a,codes[1]),303)
+        self.assertEqual(enter(b,codes[2]),303)
+        self.assertEqual(custom(2,chosen,'other').status_code,200)
+        self.assertEqual(custom(2,'short').status_code,200)
+        self.assertEqual(custom(2,codes[2]).status_code,200)
+        self.assertEqual(a.get(wars).status_code,200)
+        self.assertEqual(custom(2,chosen).status_code,303)
+        self.assertEqual(a.get(wars).status_code,302)
+        self.assertEqual(b.get(wars).status_code,200)
+        self.assertEqual(enter(a,codes[1]),401)
+        self.assertEqual(enter(a,chosen),303)
+        self.assertEqual(enter(c,chosen),303)
+        self.assertEqual(enter(b,chosen),403)
+        self.assertEqual(custom(4,chosen).status_code,200)
+        self.assertEqual(page(admin,panel).select('code')[1].text,chosen)
+        self.assertEqual(a.get(panel).location,'/wekings-login')
+        from war_access import custom as codes_table
+        with app.app_context():
+            self.assertNotIn(chosen,db.session.scalar(db.select(codes_table.c.ciphertext)))

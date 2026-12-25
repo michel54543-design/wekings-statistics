@@ -15,13 +15,25 @@ code{user-select:all;font-size:16px;overflow-wrap:anywhere;color:#7ff7ad}small{c
 Логин <b>Administrator</b> · <a href="/wars/login">Страница входа</a>
 <p>Один профиль браузера занимает одно место. При очистке cookies потребуется отвязать прежний браузер. Замена пароля отключит оба устройства.</p>
 {% for row in rows %}
-<article><b>Пароль № {{row.id}}</b> · Занято {{row.devices|length}} из 2
-<details><summary>Показать пароль</summary><code>{{row.code}}</code></details>
+<article id="slot-{{row.id}}"><b>Пароль № {{row.id}}</b> · Занято {{row.devices|length}} из 2
+<details><summary>Показать пароль</summary><code>{{row.code or "Необходимо заменить пароль"}}</code></details>
 <form method="post">
 <input type="hidden" name="csrf" value="{{csrf}}"><input type="hidden" name="slot" value="{{row.id}}"><input type="hidden" name="version" value="{{row.version}}">
 {% for slot in row.devices %}<button name="action" value="{{slot}}" onclick="return confirm('Отключить этот браузер?')">Отвязать № {{1 if slot=='first' else 2}}</button> {% endfor %}
-<details><summary>Замена пароля</summary><button name="action" value="rotate" onclick="return confirm('Заменить пароль и отключить оба устройства?')">Заменить и отключить устройства</button></details>
-</form></article>
+<details><summary>Сгенерировать случайный пароль</summary><button name="action" value="rotate" onclick="return confirm('Заменить пароль и отключить оба устройства?')">Заменить и отключить устройства</button></details>
+</form>
+<details {% if editing==row.id %}open{% endif %}>
+<summary>Задать свой пароль</summary>
+{% if editing==row.id and error %}<p role="alert">{{error}}</p>{% endif %}
+<form method="post" action="#slot-{{row.id}}">
+<input type="hidden" name="csrf" value="{{csrf}}">
+<input type="hidden" name="slot" value="{{row.id}}">
+<input type="hidden" name="version" value="{{row.version}}">
+<label>Новый пароль (8–128 символов)<input type="password" name="new_password" minlength="8" maxlength="128" autocomplete="new-password" required></label>
+<label>Повтори пароль<input type="password" name="repeat_password" minlength="8" maxlength="128" autocomplete="new-password" required></label>
+<small>Сохранение отключит устройства только для пароля № {{row.id}}.</small><br>
+<button name="action" value="custom">Сохранить пароль</button>
+</form></details></article>
 {% endfor %}
 {% else %}
 <section><a href="/">← Статистика</a><h1>Клановые войны</h1>

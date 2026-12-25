@@ -1,4 +1,5 @@
 """Access to reports only. Never grant or modify the owner's admin flag."""
+import base64
 import hashlib
 import hmac
 import os
@@ -7,6 +8,7 @@ import time
 from collections import OrderedDict
 from threading import Lock
 
+from cryptography.fernet import Fernet, InvalidToken
 from flask import abort, make_response, redirect, render_template, request, session
 from sqlalchemy import Column, Integer, MetaData, String, Table, select, update
 
@@ -14,6 +16,9 @@ slots = Table('war_access_slots', MetaData(),
               Column('id', Integer, primary_key=True, autoincrement=False),
               Column('nonce', String(64), nullable=False),
               Column('first', String(64)), Column('second', String(64)))
+custom = Table('war_custom_codes', slots.metadata,
+               Column('slot', Integer, primary_key=True, autoincrement=False),
+               Column('ciphertext', String(1024), nullable=False))
 DEVICE = '__Host-war-device'
 LABELS = ('first', 'second')
 
@@ -27,7 +32,20 @@ def register_access(app, db, owner, owner_guard):
     mutex = Lock()
     initialized = False
 
-    def password(row):
+    def cipher(row_id, nonce):
+        key = os.environ['WEKINGS_PASSWORD'].encode()
+        context = f'war-custom/v1/{row_id}/{nonce}'.encode()
+        return Fernet(base64.urlsafe_b64encode(hmac.digest(key, context, 'sha256')))
+
+    def codes(con):
+        return dict(con.execute(select(custom)).all())
+
+    def password(row, encrypted):
+        if row.nonce.startswith('c:'):
+            try:
+                return cipher(row.id, row.nonce).decrypt(encrypted[row.id].encode()).decode()
+            except (KeyError, InvalidToken):
+                return None
         # Derive each code from a server-only secret and a revocable random nonce.
         key = os.environ.get('WEKINGS_PASSWORD')
         if not key:
@@ -43,6 +61,7 @@ def register_access(app, db, owner, owner_guard):
             if con.dialect.name == 'postgresql':
                 con.execute(select(db.func.pg_advisory_xact_lock(47675002)))
             slots.create(con, checkfirst=True)
+            custom.create(con, checkfirst=True)
             existing = set(con.scalars(select(slots.c.id)))
             for n in range(1, 7):
                 if n not in existing:
@@ -69,25 +88,52 @@ def register_access(app, db, owner, owner_guard):
             return denied
         if not os.environ.get('WEKINGS_PASSWORD'):
             abort(503)
+        init()
+        error = None
+        n = None
         if request.method == 'POST':
             check_form()
             n = request.form.get('slot', type=int)
             action = request.form.get('action')
-            if n not in range(1,7) or action not in (*LABELS,'rotate'):
+            if n not in range(1,7) or action not in (*LABELS,'rotate','custom'):
                 abort(400)
             with db.engine.begin() as con:
-                row = con.execute(select(slots).where(slots.c.id==n).with_for_update()).one()
+                # Serialize changes across all six slots to prevent duplicate passwords.
+                locked = con.execute(select(slots).order_by(slots.c.id).with_for_update()).all()
+                row = next(r for r in locked if r.id == n)
                 if digest(row.nonce+str(row.first)+str(row.second)) != request.form.get('version'):
                     abort(409)
-                values = dict(nonce=secrets.token_hex(32),first=None,second=None) if action=='rotate' else {action:None}
-                con.execute(update(slots).where(slots.c.id==n).values(**values))
-            return redirect('/admin/war-passwords',303)
-        init()
+                if action == 'custom':
+                    value = request.form.get('new_password', '')
+                    encrypted = codes(con)
+                    if not 8 <= len(value) <= 128 or value != value.strip() or not value.isprintable():
+                        error = 'Введите от 8 до 128 символов без пробелов в начале и конце.'
+                    elif value != request.form.get('repeat_password'):
+                        error = 'Пароли не совпадают.'
+                    elif value == os.environ['WEKINGS_PASSWORD']:
+                        error = 'Выберите другой пароль.'
+                    elif any(value == password(r, encrypted) for r in locked):
+                        error = 'Этот пароль уже используется. Выберите другой.'
+                if not error:
+                    if action in LABELS:
+                        values = {action:None}
+                    else:
+                        nonce = secrets.token_hex(31)
+                        con.execute(custom.delete().where(custom.c.slot == n))
+                        if action == 'custom':
+                            nonce = 'c:' + nonce
+                            token = cipher(n, nonce).encrypt(value.encode()).decode()
+                            con.execute(custom.insert().values(slot=n, ciphertext=token))
+                        values = dict(nonce=nonce, first=None, second=None)
+                    con.execute(update(slots).where(slots.c.id==n).values(**values))
+            if not error:
+                return redirect(f'/admin/war-passwords#slot-{n}',303)
         with db.engine.connect() as con:
-            rows = [dict(id=r.id, code=password(r), devices=[k for k in LABELS if getattr(r,k)],
+            encrypted = codes(con)
+            rows = [dict(id=r.id, code=password(r, encrypted), devices=[k for k in LABELS if getattr(r,k)],
                          version=digest(r.nonce+str(r.first)+str(r.second)))
                     for r in con.execute(select(slots).order_by(slots.c.id))]
-        return screen(rows=rows)
+        return screen(rows=rows, error=error, editing=n)
 
     @app.route('/wars/login', methods=['GET','POST'])
     def war_login():
@@ -107,15 +153,16 @@ def register_access(app, db, owner, owner_guard):
         bad = 'Проверьте логин и пароль.'
         if request.form.get('login') != 'Administrator':
             return screen(error=bad),401
-        supplied = request.form.get('password','').strip().encode()
-        if len(supplied)!=24:
+        supplied = request.form.get('password','').encode()
+        if not 8 <= len(supplied) <= 512:
             return screen(error=bad),401
         init()
         device = request.cookies.get(DEVICE) or secrets.token_urlsafe(32)
         fingerprint = digest(device)
         with db.engine.begin() as con:
+            encrypted = codes(con)
             match = next((r for r in con.execute(select(slots))
-                          if hmac.compare_digest(password(r).encode(),supplied)),None)
+                          if hmac.compare_digest((password(r, encrypted) or '').encode(),supplied)),None)
             if not match:
                 return screen(error=bad),401
             row = con.execute(select(slots).where(slots.c.id==match.id).with_for_update()).one()
