@@ -8,7 +8,7 @@ section,article{margin:14px auto;padding:16px;background:#0c3049;border:1px soli
 section{max-width:350px}input,button{box-sizing:border-box;font:inherit;padding:10px;border-radius:8px;border:1px solid #487995}
 input{display:block;width:100%;margin:4px 0 16px}button{background:#83dbff;color:#071827;margin:4px 0}
 code{user-select:all;font-size:16px;overflow-wrap:anywhere;color:#7ff7ad}small{color:#c1d6e4}p[role=alert]{color:#ffc5aa}
-.device,.entry{padding:10px 0;border-top:1px solid #285471;overflow-wrap:anywhere}
+.device,.entry{overflow-wrap:anywhere;padding:10px 0;border-top:1px solid #285471;overflow-wrap:anywhere}
 .device{margin-top:10px}.recent{color:#7ff7ad}.history{max-height:340px;overflow:auto}
 details{margin:6px 0}summary{padding:3px 0}
 .secret{display:flex;align-items:stretch;margin:4px 0 16px;gap:6px}
@@ -43,7 +43,7 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) hideS
 Логин <b>Administrator</b> · <a href="/wars/login">Страница входа</a>
 <p>Один профиль браузера занимает одно место. При очистке cookies потребуется отвязать прежний браузер. Замена пароля отключит оба устройства.</p>
 {% for row in rows %}
-{% if loop.first %}<small>Время московское. Указаны успешные входы в войны. Местоположение по IP приблизительное, VPN может изменить результат. Данные браузера могут быть неточными. <a href="https://db-ip.com" rel="noreferrer">IP Geolocation by DB-IP</a></small>{% endif %}
+{% if loop.first %}<small>Время московское. Указаны успешные входы в войны. В старых записях IP частично скрыт. Местоположение по IP приблизительное, VPN может изменить результат. Данные браузера могут быть неточными. <a href="https://db-ip.com" rel="noreferrer">IP Geolocation by DB-IP</a></small>{% endif %}
 <article id="slot-{{row.id}}"><b>Пароль № {{row.id}}</b> · Занято {{row.devices|length}} из 2
 {% if saved==row.id %}<p role="status" class="recent">Пароль № {{row.id}} сохранён.</p>{% endif %}
 <details><summary>Показать пароль</summary><code>{{row.code or "Необходимо заменить пароль"}}</code></details>
@@ -87,5 +87,5 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) hideS
 <label>Логин<input name="login" value="Administrator" autocomplete="username" readonly></label>
 {{secret('password','Пароль','war-password','current-password')}}
 <button>Войти</button></form>
-<small>До двух браузеров на пароль. Вход действует 12 часов. Для защиты доступа владелец видит время входа и активности, систему, браузер, примерный город и частично скрытый IP. История хранится 30 дней.</small></section>
+<small>До двух браузеров на пароль. Вход действует 12 часов. Для защиты доступа владелец видит время входа и активности, систему, браузер, примерный город и полный IP-адрес при входе. История хранится 30 дней.</small></section>
 {% endif %}</html>

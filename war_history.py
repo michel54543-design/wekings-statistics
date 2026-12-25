@@ -1,5 +1,9 @@
 """Owner-only, 30-day history of successful war logins."""
+import base64
+import hmac
 import gzip
+from cryptography.hazmat.primitives.ciphers.aead import AESGCM
+from cryptography.exceptions import InvalidTag
 import ipaddress
 import logging
 import os
@@ -83,8 +87,6 @@ def origin():
         return '—','Не определено'
     if not ip.is_global:
         return '—','Не определено'
-    masked = (str(ip).split('.')[0]+'.**.**.'+str(ip).split('.')[-1] if ip.version==4
-              else ':'.join(ip.exploded.split(':')[:3])+'::/48')
     try:
         with maxminddb.open_database(str(city_db)) as reader:
             data = reader.get(str(ip)) or {}
@@ -92,7 +94,7 @@ def origin():
         location = ', '.join(filter(None,(n.get('ru') or n.get('en') for n in labels)))
     except Exception:
         location = ''
-    return masked,location[:200] or 'Не определено'
+    return str(ip),location[:200] or 'Не определено'
 
 
 def client_name():
@@ -107,11 +109,36 @@ def client_name():
     return system+' · '+browser
 
 
+def _address_cipher():
+    key = hmac.digest(os.environ['WEKINGS_PASSWORD'].encode(), b'war-history/ip/v1', 'sha256')
+    return AESGCM(key)
+
+
+def _seal(address, device):
+    if address == '—':
+        return address
+    nonce = os.urandom(12)
+    encrypted = _address_cipher().encrypt(nonce, ipaddress.ip_address(address).packed, device.encode())
+    # IPv6: 12 bytes of nonce + 16 address + 16 tag fit the existing 64-character field.
+    return 'ip1:' + base64.urlsafe_b64encode(nonce + encrypted).decode()
+
+
+def _owner_address(value, device):
+    if not value.startswith('ip1:'):
+        return value  # Historical masked entries
+    try:
+        raw = base64.urlsafe_b64decode(value[4:])
+        packed = _address_cipher().decrypt(raw[:12], raw[12:], device.encode())
+        return str(ipaddress.ip_address(packed))
+    except (InvalidTag, ValueError):
+        return '—'
+
+
 def record(con, slot, place, device):
     now = int(time.time())
     network, location = origin()
     result = con.execute(history.insert().values(slot=slot,place=place,device=device,
-        network=network, location=location,client=client_name(),entered=now,seen=now))
+        network=_seal(network, device), location=location,client=client_name(),entered=now,seen=now))
     return result.inserted_primary_key[0]
 
 
@@ -134,7 +161,7 @@ def describe(con, rows, bindings):
                          .order_by(history.c.entered.desc(),history.c.id.desc()))
     for e in events:
         r = by_slot[e.slot]
-        event = dict(client=e.client,location=e.location,network=e.network,
+        event = dict(client=e.client,location=e.location,network=_owner_address(e.network, e.device),
                      entered=display(e.entered),seen=display(e.seen),recent=now-e.seen<300,
                      place=e.place)
         r['events'].append(event)
