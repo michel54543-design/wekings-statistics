@@ -1,5 +1,6 @@
 """Access to reports only. Never grant or modify the owner's admin flag."""
 import base64
+import war_history
 import hashlib
 import hmac
 import os
@@ -62,6 +63,7 @@ def register_access(app, db, owner, owner_guard):
                 con.execute(select(db.func.pg_advisory_xact_lock(47675002)))
             slots.create(con, checkfirst=True)
             custom.create(con, checkfirst=True)
+            war_history.history.create(con, checkfirst=True)
             existing = set(con.scalars(select(slots.c.id)))
             for n in range(1, 7):
                 if n not in existing:
@@ -130,9 +132,12 @@ def register_access(app, db, owner, owner_guard):
                 return redirect(f'/admin/war-passwords#slot-{n}',303)
         with db.engine.connect() as con:
             encrypted = codes(con)
+            current = con.execute(select(slots).order_by(slots.c.id)).all()
             rows = [dict(id=r.id, code=password(r, encrypted), devices=[k for k in LABELS if getattr(r,k)],
                          version=digest(r.nonce+str(r.first)+str(r.second)))
-                    for r in con.execute(select(slots).order_by(slots.c.id))]
+                    for r in current]
+            bindings = {(r.id,i):getattr(r,k) for r in current for i,k in enumerate(LABELS,1)}
+            war_history.describe(con, rows, bindings)
         return screen(rows=rows, error=error, editing=n)
 
     @app.route('/wars/login', methods=['GET','POST'])
@@ -176,7 +181,9 @@ def register_access(app, db, owner, owner_guard):
                                     slots.c.nonce==row.nonce).values({free:fingerprint}))
                 if result.rowcount != 1:
                     abort(409)
-        session['war_access'] = [row.id, fingerprint, int(time.time())+43200]
+            place = 1 if row.first==fingerprint else 2 if row.second==fingerprint else LABELS.index(free)+1
+            event = war_history.record(con, row.id, place, fingerprint)
+        session['war_access'] = [row.id, fingerprint, int(time.time())+43200, event]
         res = redirect('/admin/wars',303)
         res.set_cookie(DEVICE,device,max_age=31536000,secure=True,httponly=True,samesite='Lax',path='/')
         return res
@@ -194,9 +201,10 @@ def register_access(app, db, owner, owner_guard):
             return None
         access = session.get('war_access')
         if access and access[2]>time.time() and access[1]==digest(request.cookies.get(DEVICE,'')):
-            with db.engine.connect() as con:
+            with db.engine.begin() as con:
                 row = con.execute(select(slots).where(slots.c.id==access[0])).first()
                 if row and access[1] in (row.first,row.second):
+                    war_history.activity(con, access)
                     return None
         return redirect('/wars/login')
     return guard

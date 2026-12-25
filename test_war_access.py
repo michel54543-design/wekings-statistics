@@ -83,3 +83,44 @@ class AccessTest(TestCase):
         from war_access import custom as codes_table
         with app.app_context():
             self.assertNotIn(chosen,db.session.scalar(db.select(codes_table.c.ciphertext)))
+
+    @patch.dict('os.environ', WEKINGS_PASSWORD='test-only', RENDER='true')
+    def test_history(self):
+        import war_history as wh
+        app=Flask(__name__)
+        app.config.update(SECRET_KEY='test',TESTING=True,SQLALCHEMY_DATABASE_URI='sqlite://')
+        db=SQLAlchemy(app)
+        def owner():
+            return session.get('wekings_admin') is True
+        guard=register_access(app,db,owner,lambda: None if owner() else redirect('/wekings-login'))
+        register_wars(app,guard,None,lambda t,w:dict(wars={}))
+        admin,guest=app.test_client(),app.test_client()
+        with admin.session_transaction() as sess:
+            sess['wekings_admin']=True
+        panel='/admin/war-passwords'
+        login='/wars/login'
+        code=BeautifulSoup(admin.get(panel).data,'html.parser').select_one('code').text
+        csrf=BeautifulSoup(guest.get(login).data,'html.parser').select_one('[name=csrf]')['value']
+        headers={'User-Agent':'Android Chrome/110','CF-Connecting-IP':'8.8.8.8'}
+        with patch('war_history.maxminddb.open_database') as geo:
+            geo.return_value.__enter__.return_value.get.return_value={'city':{'names':{'ru':'Город'}}}
+            for pw,status in [('a'*24,401),(code,303)]:
+                res=guest.post(login,data=dict(csrf=csrf,login='Administrator',password=pw),headers=headers)
+                self.assertEqual(res.status_code,status)
+        self.assertEqual(guest.get(panel).status_code,302)
+        self.assertNotIn(b'8.**.**.8',guest.get('/admin/wars').data)
+        html=admin.get(panel).get_data(as_text=True)
+        self.assertIn('Город · IP 8.**.**.8',html)
+        self.assertNotIn('8.8.8.8',html)
+        self.assertIn('Android · Chrome',html)
+        with app.app_context(),db.engine.begin() as con:
+            event=con.execute(db.select(wh.history)).one()
+            con.execute(wh.history.update().values(seen=event.seen-500))
+        guest.get('/admin/wars')
+        with app.app_context(),db.engine.begin() as con:
+            self.assertGreaterEqual(con.scalar(db.select(wh.history.c.seen)),event.seen)
+            con.execute(wh.history.update().values(entered=event.entered-wh.AGE))
+        self.assertNotIn(b'8.**.**.8',admin.get(panel).data)
+        with app.app_context(),db.engine.begin() as con:
+            wh.purge(con)
+            self.assertIsNone(con.execute(db.select(wh.history)).first())

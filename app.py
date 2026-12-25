@@ -2661,6 +2661,8 @@ if os.getenv("SCAN_ENABLED", "true").lower() == "true":
     scheduler = BackgroundScheduler(timezone="Europe/Chisinau")
     scheduler.start()
     schedule_wars(scheduler, scan_wars)
+    from war_history import schedule_history
+    schedule_history(app, db, scheduler)
 
     def start_hourly_scan_if_needed():
         """Обновляет сегодняшний снимок раз в час.

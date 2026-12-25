@@ -8,6 +8,9 @@ section,article{margin:14px auto;padding:16px;background:#0c3049;border:1px soli
 section{max-width:350px}input,button{box-sizing:border-box;font:inherit;padding:10px;border-radius:8px;border:1px solid #487995}
 input{display:block;width:100%;margin:4px 0 16px}button{background:#83dbff;color:#071827;margin:4px 0}
 code{user-select:all;font-size:16px;overflow-wrap:anywhere;color:#7ff7ad}small{color:#c1d6e4}p[role=alert]{color:#ffc5aa}
+.device,.entry{padding:10px 0;border-top:1px solid #285471;overflow-wrap:anywhere}
+.device{margin-top:10px}.recent{color:#7ff7ad}.history{max-height:340px;overflow:auto}
+details{margin:6px 0}summary{padding:3px 0}
 </style>
 {% if rows %}
 <a href="/">← На сайт</a> · <a href="/admin/wars">Войны</a>
@@ -15,11 +18,26 @@ code{user-select:all;font-size:16px;overflow-wrap:anywhere;color:#7ff7ad}small{c
 Логин <b>Administrator</b> · <a href="/wars/login">Страница входа</a>
 <p>Один профиль браузера занимает одно место. При очистке cookies потребуется отвязать прежний браузер. Замена пароля отключит оба устройства.</p>
 {% for row in rows %}
+{% if loop.first %}<small>Время московское. Указаны успешные входы в войны. Местоположение по IP приблизительное, VPN может изменить результат. Данные браузера могут быть неточными. <a href="https://db-ip.com" rel="noreferrer">IP Geolocation by DB-IP</a></small>{% endif %}
 <article id="slot-{{row.id}}"><b>Пароль № {{row.id}}</b> · Занято {{row.devices|length}} из 2
 <details><summary>Показать пароль</summary><code>{{row.code or "Необходимо заменить пароль"}}</code></details>
 <form method="post">
 <input type="hidden" name="csrf" value="{{csrf}}"><input type="hidden" name="slot" value="{{row.id}}"><input type="hidden" name="version" value="{{row.version}}">
-{% for slot in row.devices %}<button name="action" value="{{slot}}" onclick="return confirm('Отключить этот браузер?')">Отвязать № {{1 if slot=='first' else 2}}</button> {% endfor %}
+{% for slot in row.devices %}
+{% set num=1 if slot=='first' else 2 %}
+{% set d=row.details.get(num) %}
+<div class="device"><b>Устройство № {{num}}</b>
+{% if d %}
+<span class="{{'recent' if d.recent else ''}}">{{'● Активность за 5 минут' if d.recent else '○ Нет недавней активности'}}</span>
+<br>{{d.client}}<br>{{d.location}} · IP {{d.network}}
+<br><small>Последний вход {{d.entered}}<br>Последняя активность {{d.seen}}</small>
+{% else %}<br><small>Нет данных за 30 дней. Сведения появятся при следующем входе.</small>{% endif %}
+<br><button name="action" value="{{slot}}" onclick="return confirm('Отключить этот браузер?')">Отвязать № {{num}}</button></div>
+{% endfor %}
+<details><summary>История входов за 30 дней ({{row.events|length}})</summary>
+<div class="history">{% for e in row.events %}
+<div class="entry"><b>{{e.entered}}</b> · № {{e.place}}<br>{{e.client}}<br>{{e.location}} · IP {{e.network}}</div>
+{% else %}Нет входов за этот период.{% endfor %}</div></details>
 <details><summary>Сгенерировать случайный пароль</summary><button name="action" value="rotate" onclick="return confirm('Заменить пароль и отключить оба устройства?')">Заменить и отключить устройства</button></details>
 </form>
 <details {% if editing==row.id %}open{% endif %}>
@@ -43,5 +61,5 @@ code{user-select:all;font-size:16px;overflow-wrap:anywhere;color:#7ff7ad}small{c
 <label>Логин<input name="login" autocomplete="username" required></label>
 <label>Пароль<input name="password" type="password" autocomplete="current-password" required></label>
 <button>Войти</button></form>
-<small>До двух браузеров на пароль. Вход действует 12 часов.</small></section>
+<small>До двух браузеров на пароль. Вход действует 12 часов. Для защиты доступа владелец видит время входа и активности, систему, браузер, примерный город и частично скрытый IP. История хранится 30 дней.</small></section>
 {% endif %}</html>
