@@ -8,31 +8,36 @@ body{margin:auto;padding:16px;max-width:1160px;background:#071827;color:#f3f8ff;
 a{color:#83dbff}
 nav,.pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:2%;margin:3px 0}
 nav{grid-template-columns:1fr;gap:10px}
-nav a,article,button{background:#0c3049;border:1px solid #285471;padding:12px;border-radius:9px;overflow-wrap:anywhere}
+nav a,article{background:#0c3049;border:1px solid #285471;padding:12px;border-radius:9px;overflow-wrap:anywhere}
 nav a{text-align:center;text-decoration:none}
 article{margin:12px 0}
 article a{display:block;padding:8px 0}
 [aria-current]{color:#7ff7ad;font-weight:bold}
-body.report{background:white;color:#13293b}
+body.report{background:#090908;color:#f5f1e8;color-scheme:dark}
+.report .bar{padding:10px 0;border-bottom:1px solid #493b24}
+.report .bar a{color:#efcb77}
+.report .bar h1{color:#f2dcaa}
+.report p:not(.result),.line span,.stats i,.stats span::before{color:#c7c1b6}
+.report main{font-variant-numeric:tabular-nums}
+.report header{border-radius:8px 8px 0 0}
+.report .pair:last-child section{border-radius:0 0 8px 8px}
 .bar,header,.line,.stats{display:flex;align-items:center;justify-content:space-between;gap:8px}
 .bar{margin-bottom:12px;flex-wrap:wrap}
-.bar a{color:#235698}
-button{color:white;cursor:pointer}
 h1{font-size:1.1em;margin:0}
 header,section{padding:7px 14px;overflow-wrap:anywhere}
-header{background:#225698;color:white;font-size:clamp(17px,2vw,24px);font-weight:bold}
-header+header{background:#913e21}
-section{background:#eaf2f8}
-.pair:nth-child(odd) section{background:#f6f8fb}
+header{background:#193d61;color:white;font-size:clamp(17px,2vw,24px);font-weight:bold}
+header+header{background:#71371f}
+section{background:#1d1c19}
+.pair:nth-child(odd) section{background:#151513}
 .line{display:grid;grid-template-columns:52% auto 23%;font-size:clamp(14px,1.4vw,17px)}
 .line b{font-size:1.15em}
 strong{font-size:1.35em;text-align:right}
 .stats i{font-style:normal}
 .stats{flex-wrap:wrap;gap:2px 5px;margin:4px 8% 0 0;font-size:clamp(13px,1.45vw,17px)}
 .stats span,header span,strong{white-space:nowrap}
-.win,.result{color:#09694f}
+.win,.result{color:#6be4a1}
 .result{font-size:clamp(16px,1.8vw,22px);font-weight:bold;margin:12px 0}
-small{color:#476176}
+small{color:#bdb6aa}
 @media screen and (max-width:800px){
  body{padding:6px;font-size:14px}
  header,section{padding:6px}
@@ -44,16 +49,6 @@ small{color:#476176}
  .stats span::before{content:attr(data-label)}
  .stats span i{display:none}
  strong{font-size:17px}
- button{padding:6px}
-}
-@page{size:A4 landscape;margin:10mm}
-@media print{
- body{padding:0;print-color-adjust:exact;-webkit-print-color-adjust:exact}
- .bar a,button{display:none}
- header,section{padding:4px 9px}
- .line,.stats{font-size:14px}
- .pair{break-inside:avoid}
- .result{break-before:avoid}
 }
 </style>
 {% macro num(x) -%}{{ '{:,}'.format(x)|replace(',', ' ') if x is not none else '—' }}{%- endmacro %}
@@ -62,7 +57,6 @@ small{color:#476176}
 <div class="bar">
 <a href="?tab={{tab}}">← К списку войн</a>
 <h1>Война № {{wid}}</h1>
-<button onclick="window.print()">Печать / PDF</button>
 </div>
 {% set names=[info[0][0] or 'Атакующие',info[1][0] or 'Защитники'] %}
 {% if saved %}<p>Состав проверен {{saved}}{% if failed or (state and state.interrupted) %} · Последняя попытка не удалась, показан сохранённый отчёт{% endif %}</p>{% endif %}
