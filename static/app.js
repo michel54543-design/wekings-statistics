@@ -470,7 +470,7 @@ function restoreLuckDraft(players) {
   (draft.selected||[]).sort((a,b)=>a.order-b.order).forEach(item=>{const c=document.querySelector(`.luck-member-check[data-player-id=\"${item.id}\"]`);if(!c)return;c.checked=true;c.dataset.selectionOrder=String(item.order||0);const choices=document.querySelector(`.luck-member-choices[data-player-id=\"${item.id}\"]`);if(choices){choices.querySelectorAll(".luck-member-choice").forEach(b=>{b.disabled=false;b.classList.toggle("active",Number(b.dataset.amount)===Number(item.amount));});const hidden=choices.querySelector(".luck-member-amount");if(hidden)hidden.value=String(item.amount);}});
   if(draft.step==="members"){$("luckPotionBox").classList.add("hidden");$("luckMemberBox").classList.remove("hidden");}else{$("luckPotionBox").classList.remove("hidden");$("luckMemberBox").classList.add("hidden");}
   syncAway();
-  updateLuckDraftStatus("Настройки восстановлены в этом браузере", true);updateLuckCalculateState();updateLuckPotionState();
+  updateLuckDraftStatus("Настройки восстановлены в этом браузере", true);updateLuckCalculateState();
 }
 
 function renderLuckMembers(players) {
@@ -482,7 +482,7 @@ function renderLuckMembers(players) {
       <input class="luck-away" type="checkbox" data-player-id="${p.id}">
       <span class="luck-member-name"><b>${escapeHtml(p.nickname)}</b><small>ур. ${p.level}</small></span>
     </label>`).join("");
-  $("luckAwayMembers").onchange = () => { syncAway(); saveCurrentLuck(); };
+  $("luckAwayMembers").onchange = () => { syncAway(); updateLuckPotionState(); saveCurrentLuck(); };
   $("luckAwayCount").textContent = "0";
   const potionBox = $("luckPotionBox");
   const potionList = $("luckPotionMembers");
@@ -544,13 +544,15 @@ function renderLuckMembers(players) {
   });
   updateLuckCalculateState();
   restoreLuckDraft(players);
+  updateLuckPotionState();
   selectionOrder = Math.max(0, ...[...list.querySelectorAll(".luck-member-check")].map(c => Number(c.dataset.selectionOrder || 0)));
   if (players.length && !readLuckDraft()) saveCurrentLuck();
 }
 
 function updateLuckPotionState() {
-  const hasPlayers = document.querySelectorAll(".luck-potion-check").length > 0;
-  $("luckPotionContinue").disabled = !hasPlayers;
+  $("luckPotionContinue").disabled = !luckRoster?.length;
+  $("luckPotionContinue").textContent = document.querySelector(".luck-potion-check:checked")
+    ? "Продолжить" : "Продолжить без зелья";
 }
 
 function updateLuckCalculateState() {
