@@ -366,7 +366,6 @@ WEKINGS_LOGIN_HTML = r"""
 <!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Админ · WEKINGS</title><style>body{font-family:Arial,sans-serif;max-width:560px;margin:40px auto;padding:0 18px;background:#111;color:#eee}input,button{width:100%;box-sizing:border-box;padding:12px;margin:7px 0;border-radius:8px;border:1px solid #555}button{font-weight:700;cursor:pointer}.ok{color:#78d878}.err{color:#ff7777}.hint{color:#bbb;line-height:1.45}.captcha{display:block;max-width:100%;margin:15px auto;background:#fff;border-radius:8px}</style></head>
 <body><h2>Закрытая авторизация WEKINGS</h2>
-<p><a href="/admin/war-passwords" style="color:#9cf">Пароли войн и устройства</a></p>
 {% if ok %}<p class="ok">✓ Сессия активна. Ничего делать не нужно.</p><form method="post" action="/admin/wekings-scan-now"><button>Обновить статистику сейчас</button></form>{% else %}<p class="err">Сессия WEKINGS неактивна.</p><p class="hint">Логин и пароль берутся сервером из секретов Render и на эту страницу не передаются. Вам нужно только решить CAPTCHA.</p>{% endif %}
 {% if error %}<p class="err">{{ error }}</p>{% endif %}{% if saved %}<p class="ok">✓ Вход выполнен. API вернул игроков: {{ saved }}</p>{% endif %}
 {% if not ok %}{% if captcha %}<img class="captcha" src="{{ captcha }}" alt="CAPTCHA"><form method="post"><input type="hidden" name="action" value="login"><input name="captcha" autocomplete="off" placeholder="Введите код с картинки" required><button>Войти в WEKINGS</button></form>{% endif %}<form method="post"><input type="hidden" name="action" value="captcha"><button>Получить новую CAPTCHA</button></form>{% endif %}
@@ -398,12 +397,10 @@ def _admin_required():
         return None
     return redirect("/wekings-login")
 
-from war_admin import register_wars
+from war_admin import register_public_wars
 from war_scan import setup as setup_wars, schedule as schedule_wars
 war_cache, scan_wars = setup_wars(app, db, Player)
-from war_access import register_access
-war_guard = register_access(app, db, _admin_allowed, _admin_required)
-register_wars(app, war_guard, Player, war_cache)
+register_public_wars(app, Player, war_cache)
 
 def _format_bytes(value):
     try:

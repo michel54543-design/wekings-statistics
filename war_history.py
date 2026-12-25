@@ -70,7 +70,6 @@ def schedule_history(app, db, scheduler):
                 con.execute(select(db.func.pg_advisory_xact_lock(47675002)))
             history.create(con,checkfirst=True)
             purge(con)
-        refresh_city()
     scheduler.add_job(maintenance,'interval',hours=1,id='war-login-maintenance',
                       next_run_time=datetime.now(timezone.utc),max_instances=1,coalesce=True)
 

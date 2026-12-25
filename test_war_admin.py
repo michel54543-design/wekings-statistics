@@ -87,3 +87,20 @@ class Tests(TestCase):
         register_wars(app,lambda:None,None,cached)
         html=app.test_client().get('/admin/wars?war=4766').get_data(as_text=True)
         self.assertEqual(re.findall(r'hero(\d+)',html),['41','43','34','30','15'])
+
+    def test_public_wars(self):
+        app=Flask(__name__)
+        app.testing=True
+        def cache(tab,wid):
+            return dict(wars={4767:'A — B'})
+        register_public_wars(app,None,cache)
+        client=app.test_client()
+        for path in ['/wars','/wars?tab=3','/admin/wars']:
+            response=client.get(path)
+            self.assertEqual(response.status_code,200)
+            self.assertIn(b'4767',response.data)
+            self.assertNotIn(b'/wars/logout',response.data)
+            self.assertNotIn(b'password',response.data)
+        for path in ['/wars?tab=0','/wars?tab=2','/wars?tab=4','/admin/war-passwords']:
+            self.assertEqual(client.get(path).status_code,404)
+        self.assertEqual(client.get('/wars/login').location,'/wars')

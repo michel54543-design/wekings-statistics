@@ -4,7 +4,7 @@ from contextlib import contextmanager
 from itertools import zip_longest
 from urllib.parse import urljoin, urlsplit, parse_qs
 from bs4 import BeautifulSoup
-from flask import request, render_template, make_response
+from flask import abort, redirect, request, render_template, make_response
 from requests import RequestException
 
 TABS = ('Ожидают одобрения', 'Назначены', 'Идут', 'Завершены', 'Архив')
@@ -148,7 +148,24 @@ def game_reader():
         yield get
 
 
-def register_wars(app, guard, Player, cache=None):
+def register_public_wars(app, Player, cache):
+    @app.route('/wars/login', methods=['GET', 'POST'])
+    @app.post('/wars/logout')
+    def legacy_war_login():
+        return redirect('/wars', 303)
+
+    def public_tabs():
+        if request.args.get('tab', '1') not in ('1', '3'):
+            abort(404)
+        if 'war' in request.args:
+            wid = request.args.get('war', type=int)
+            if not wid or not 0 < wid <= 2147483647:
+                abort(404)
+
+    register_wars(app, public_tabs, Player, cache, public=True)
+
+
+def register_wars(app, guard, Player, cache=None, *, public=False):
     @app.get('/admin/wars')
     def admin_wars():
         denied = guard()
@@ -173,3 +190,6 @@ def register_wars(app, guard, Player, cache=None):
         response = make_response(render_template('wars.html', tabs=TABS, tab=tab, wid=wid, **data))
         response.headers['Cache-Control'] = 'private, no-store'
         return response
+
+    if public:
+        app.add_url_rule('/wars', 'public_wars', admin_wars)

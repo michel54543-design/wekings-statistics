@@ -76,4 +76,5 @@ class WarScanTests(TestCase):
             run()
             with app.app_context():
                 self.assertTrue(cache(1,None)['state']['interrupted'])
-                self.assertEqual(cache(1,4767)['totals'],[5,10])
+                self.assertIn('error',cache(1,4767))
+                self.assertEqual(cache(4,4767)['totals'],[5,10])

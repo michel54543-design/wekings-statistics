@@ -103,7 +103,7 @@ def setup(app, db, Player):
             return None
         if wid and wid > 0:
             item = items.get(wid)
-            if not item or not item.get('rows'):
+            if not item or item['tab'] != tab or not item.get('rows'):
                 return dict(error='Отчёт ещё не получен. Повторная проверка каждые 5 минут.')
             item.pop("tab", None)
             return dict(item, state=state)
