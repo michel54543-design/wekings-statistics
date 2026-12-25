@@ -109,7 +109,7 @@ small{color:#476176}
 {% else %}
 <a href="/">← Статистика</a>
 <h1>Клановые войны</h1>
-{% if state %}<p>Проверка каждые 5 минут · {{state.checked}} · {% if state.interrupted %}Проверка прервана. Показаны сохранённые данные.{% else %}Войн в списках {{state.count}} · Ошибок {{state.errors}}{% endif %}</p>{% endif %}
+{% if state %}<p>Проверка «Назначены» каждые 5 минут · {{state.checked}} · {% if state.interrupted %}Проверка прервана. Показаны сохранённые данные.{% else %}Назначено войн {{state.count}} · Ошибок {{state.errors}}{% endif %}</p>{% endif %}
 <nav>{% for title in tabs %}<a href="?tab={{loop.index0}}" {% if tab==loop.index0 %}aria-current="page"{% endif %}>{{title}}</a>{% endfor %}</nav>
 {% if error %}<p role="alert">{{error}}</p>
 {% else %}{% for id,caption in wars.items() %}<article><a href="?tab={{tab}}&amp;war={{id}}">{{caption}} · Открыть войну № {{id}}</a></article>{% else %}Нет доступных карточек. Проверьте вход в игру и выбранный раздел.{% endfor %}{% endif %}

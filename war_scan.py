@@ -51,44 +51,26 @@ def pages(get, start, doc):
 
 
 def scan(get, lookup, old, save):
-    first = get(INDEX)
-    tabs, _ = listing(first)
-    if len(tabs) < 2:
-        raise ValueError('Missing moderation menu')
+    # Finish the declared list before archiving any previous reports.
+    seen = {wid: caption for wid, caption in pages(get, INDEX, get(INDEX)).items()
+            if wid > 0}
     errors = 0
-    list_errors = False
-    seen = {}
-    for tab in (0, 1, 2, 3):
-        try:
-            path = tabs[tab]
-            cards = pages(get, path, first if path == INDEX else None)
-        except (KeyError, ValueError, RequestException):
-            list_errors = True
-            errors += 1
-            continue
-        for wid, caption in cards.items():
-            if wid > 0:
-                seen.setdefault(wid, (tab, caption))
-    # Oldest attempt first across categories, including after a partial scan.
-    for wid in sorted(seen, key=lambda k: (old.get(k, {}).get('attempt', 0), seen[k][0])):
-        tab, caption = seen[wid]
+    for wid in sorted(seen, key=lambda k: old.get(k, {}).get('attempt', 0)):
         previous = old.get(wid, {})
-        if tab == 3 and previous.get('tab') == 3 and previous.get('final'):
-            continue
-        item = dict(previous, caption=caption or previous.get('caption',''),
-                    tab=tab, attempt=time(), final=False)
+        item = dict(previous, caption=seen[wid] or previous.get('caption', ''),
+                    tab=1, attempt=time())
         try:
             data = report(get, wid, lookup)
             if None in data['totals'] and previous.get('complete'):
                 raise ValueError('Incomplete statistics')
             item.update(data, complete=None not in data['totals'], saved=stamp(),
-                        final=tab == 3 and None not in data['totals'], failed=False)
+                        failed=False)
         except (RequestException, ValueError):
             errors += 1
             item['failed'] = True
         save(wid, item)
     for wid, item in old.items():
-        if wid not in seen and len(tabs) >= 4 and not list_errors and item['tab'] != 4:
+        if wid not in seen and item['tab'] == 1:
             save(wid, dict(item, tab=4))
     return dict(checked=stamp(), errors=errors, count=len(seen))
 
@@ -104,6 +86,8 @@ def setup(app, db, Player):
                 con.execute(records.insert().values(id=wid, payload=item))
 
     def cache(tab, wid):
+        if tab not in (1, 4):
+            return None  # Other categories are opened manually only.
         from sqlalchemy import inspect
         if not inspect(db.engine).has_table(records.name):
             return None

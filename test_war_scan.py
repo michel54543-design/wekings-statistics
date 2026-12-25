@@ -40,7 +40,7 @@ class WarScanTests(TestCase):
                        for key,title in zip(['waiting','declared','running','done'],TABS))
         card = '<div>A — B <a href="/clan/war/4767">Открыть войну</a></div>'
         pages = {'/moderation/wars?filter='+k:menu for k in ('waiting','running','done')}
-        pages[INDEX] = menu + '<a href="?page=2">2</a>'
+        pages[INDEX] = menu + '<a href="?page=2">2</a><a href="?filter=done&page=2">2</a>'
         pages[INDEX+'&page=2'] = menu + card
         pages['/moderation/wars?filter=running'] += card
         base = '/clan/war/4767'
@@ -56,6 +56,7 @@ class WarScanTests(TestCase):
         with patch('war_scan.game_reader',return_value=nullcontext(get)), patch('war_scan.time',return_value=300) as clock:
             run()
             run()
+            self.assertEqual([p for p in calls if p.startswith('/moderation/')], [INDEX, INDEX+'&page=2'])
             self.assertEqual(calls.count(base),1)
             client = app.test_client()
             self.assertIn(b'4767',client.get('/admin/wars').data)
@@ -67,7 +68,6 @@ class WarScanTests(TestCase):
                 self.assertTrue(cache(1,4767)['failed'])
                 self.assertEqual(cache(1,4767)['totals'],[5,10])
             pages[INDEX] = menu
-            pages['/moderation/wars?filter=running'] = menu
             clock.return_value=900
             run()
             self.assertIn(b'4767',client.get('/admin/wars?tab=4').data)
