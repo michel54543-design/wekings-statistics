@@ -1882,7 +1882,12 @@ def api_luck():
 
     # Сначала раздают игроки с более высоким приоритетом. Обычный лимит — 3 удачи,
     # с Зельем Обновления Пожеланий — 6 удач. Одному получателю — не более одной.
-    for giver in players:
+    away_raw = payload.get("away", []) if request.method == "POST" else []
+    if not isinstance(away_raw, list):
+        return jsonify(error="Неверный список игроков в запое"), 400
+    away = {pid for pid in away_raw if type(pid) is int and pid in player_by_id}
+    givers = [p for p in players if p.id not in away]
+    for giver in givers:
         giver_limit = 6 if giver.id in potion_users else 3
         for _ in range(giver_limit):
             candidate = next((r for r in receivers
@@ -1917,7 +1922,7 @@ def api_luck():
         })
 
     requested_total = sum(selected.values())
-    total_capacity = sum(6 if giver.id in potion_users else 3 for giver in players)
+    total_capacity = sum(6 if giver.id in potion_users else 3 for giver in givers)
     return jsonify(
         brotherhood=brotherhood,
         players=len(players),
