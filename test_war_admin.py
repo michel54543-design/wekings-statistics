@@ -65,3 +65,25 @@ class Tests(TestCase):
         self.assertTrue(res.cache_control.no_store)
         self.assertLess(res.data.index(b'Alpha'),res.data.index(b'Beta'))
         self.assertEqual(client.get.call_count,4)
+
+    def test_level_order(self):
+        teams = [[34,41,32,21],[43,32,15,30]]
+        players = {i:NS(nickname=str(i),level=l,**dict.fromkeys(FIELDS,10-i))
+                   for i,l in enumerate(teams[0]+teams[1])}
+        rows, totals = compare([range(4),range(4,8)],players)
+        self.assertEqual([[p['level'] for p in team] for team in zip(*rows)],
+                         [[41,34,32,21],[43,32,30,15]])
+        self.assertEqual(totals,[170,90])
+        self.assertEqual([p['score'] for p in by_level([dict(level=None,score=90),
+            dict(level=20,score=3),dict(level=20,score=5)])],[5,3,90])
+
+    def test_saved_level_order(self):
+        app=Flask(__name__)
+        def hero(level):
+            return dict(name='hero'+str(level),level=level,stats=[1]*5,score=5)
+        def cached(tab,wid):
+            return dict(info=[('A',2,''),('B',3,'')],totals=[10,15],
+                        rows=[[hero(34),hero(15)],[hero(41),hero(43)],[None,hero(30)]])
+        register_wars(app,lambda:None,None,cached)
+        html=app.test_client().get('/admin/wars?war=4766').get_data(as_text=True)
+        self.assertEqual(re.findall(r'hero(\d+)',html),['41','43','34','30','15'])

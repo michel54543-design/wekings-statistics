@@ -76,6 +76,14 @@ def roster(doc, count):
     return ids
 
 
+def by_level(team):
+    def rank(player):
+        level = player.get('level')
+        score = player.get('score')
+        return (int(level) if level is not None else -1, score if score is not None else -1)
+    return sorted(team, key=rank, reverse=True)
+
+
 def compare(groups, players):
     teams = []
     seen = set()
@@ -90,7 +98,7 @@ def compare(groups, players):
             score = sum(stats) if None not in stats else None
             team.append(dict(name=player.nickname if player else f'ID {pid}',
                              level=getattr(player, 'level', None), stats=stats, score=score))
-        teams.append(sorted(team, key=lambda p: p['score'] if p['score'] is not None else -1, reverse=True))
+        teams.append(by_level(team))
     totals = [sum(p['score'] for p in team) if all(p['score'] is not None for p in team) else None for team in teams]
     return list(zip_longest(*teams)), totals
 
@@ -151,6 +159,11 @@ def register_wars(app, guard, Player, cache=None):
         def lookup(ids):
             return {p.id: p for p in Player.query.filter(Player.id.in_(ids)).all()}
         data = cache(tab, wid) if cache else None
+        if data and data.get('rows'):
+            # Older reports were saved in score order. Keep each side independent.
+            left, right = zip(*data['rows'])
+            data = dict(data, rows=list(zip_longest(by_level(filter(None, left)),
+                                                    by_level(filter(None, right)))))
         if data is None:
             try:
                 with game_reader() as get:
