@@ -1,0 +1,31 @@
+<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Войны · WeKings</title>
+<style>
+body{margin:auto;padding:16px;max-width:940px;background:#071827;color:#f3f8ff;font:16px/1.5 system-ui}
+a{color:#83dbff}nav,.pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:8px 0}
+nav a,article,section{background:#0c3049;border:1px solid #285471;padding:12px;border-radius:9px;overflow-wrap:anywhere}
+nav a{text-align:center;text-decoration:none}article{margin:12px 0}article a{display:block;padding:8px 0}
+[aria-current],.win{color:#7ff7ad;font-weight:bold}small{display:block;color:#b7d3ea}strong{float:right}
+@media(max-width:600px){body{padding:7px;font-size:14px}section{padding:6px}strong{float:none;display:block}}
+@media print{nav,button,body>a{display:none}body,section,small{background:white;color:black}.win{color:green}.pair{break-inside:avoid}}
+</style>
+<a href="/">← Статистика</a>
+<h1>Клановые войны{% if wid %} · № {{ wid }}{% endif %}</h1>
+<nav>{% for title in tabs %}<a href="?tab={{ loop.index0 }}" {% if tab==loop.index0 %}aria-current="page"{% endif %}>{{ title }}</a>{% endfor %}</nav>
+{% if error %}<p role="alert">{{error}}</p>
+{% elif rows %}
+<p>{{wars[wid]}}</p>
+<small>Состав по заявке · Параметры по последним данным базы · Сортировка по сумме</small>
+<div class="pair">{% for clan,count,path in info %}<section><small>{{ 'Атакующие' if loop.first else 'Защитники' }}</small><b>{{ clan or 'Воинов' }}</b> · {{count}}<br>Сумма {{ totals[loop.index0] if totals[loop.index0]!=none else '—' }}</section>{% endfor %}</div>
+{% if none in totals %}Недостаточно данных для сравнения.
+{% else %}{% set gap=(totals[0]-totals[1])|abs %}
+{% if gap %}Преимущество {{'слева' if totals[0]>totals[1] else 'справа'}} · {{gap}} {% if totals|min %}({{(100*gap/(totals|min))|round(1)}} %){% endif %}{% else %}Суммы равны{% endif %}{% endif %}
+{% for pair in rows %}<div class="pair">{% for p in pair %}<section>{% if p %}
+{% set other=pair[1-loop.index0] %}
+<strong class="{{'win' if none not in totals and other and p.score>other.score else ''}}">{{p.score if p.score!=none else 'Нет данных'}}</strong>
+<b>{{p.name}}</b> · ур. {{p.level or '—'}}
+<small>{% for v in p.stats %}{{['Сил.','Защ.','Лов.','Маст.','Жив.'][loop.index0]}} {{ v if v!=none else '—' }} {% endfor %}</small>
+{% else %}—{% endif %}</section>{% endfor %}</div>{% endfor %}
+<button onclick="window.print()">Печать / PDF</button>
+{% else %}{% for id,caption in wars.items() %}<article>{{caption}}<a href="?tab={{tab}}&amp;war={{id}}">Сравнить составы № {{id}}</a></article>{% else %}Нет доступных карточек. Проверьте вход в игру и выбранный раздел.{% endfor %}{% endif %}
+</html>

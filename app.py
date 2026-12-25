@@ -397,6 +397,9 @@ def _admin_required():
         return None
     return redirect("/wekings-login")
 
+from war_admin import register_wars
+register_wars(app, _admin_required, Player)
+
 def _format_bytes(value):
     try:
         value = float(value or 0)
