@@ -58,6 +58,7 @@ small{color:#476176}
 </style>
 {% macro num(x) -%}{{ '{:,}'.format(x)|replace(',', ' ') if x is not none else '—' }}{%- endmacro %}
 <body class="{{ 'report' if rows else '' }}">
+{% if session and session.get("war_access") and not session.get("wekings_admin") %}<form method="post" action="/wars/logout"><input type="hidden" name="csrf" value="{{session.get('war_csrf')}}"><button>Выйти из войн</button></form>{% endif %}
 {% if rows %}
 <div class="bar">
 <a href="?tab={{tab}}">← К списку войн</a>

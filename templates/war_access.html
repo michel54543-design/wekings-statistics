@@ -1,0 +1,35 @@
+<!doctype html><html lang="ru"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Доступ к войнам · WeKings</title>
+<style>
+body{margin:5vh auto;padding:16px;max-width:640px;background:#071827;color:#eef6ff;font:16px/1.5 system-ui}
+a,summary{color:#83dbff}summary,button{cursor:pointer}
+section,article{margin:14px auto;padding:16px;background:#0c3049;border:1px solid #285471;border-radius:12px}
+section{max-width:350px}input,button{box-sizing:border-box;font:inherit;padding:10px;border-radius:8px;border:1px solid #487995}
+input{display:block;width:100%;margin:4px 0 16px}button{background:#83dbff;color:#071827;margin:4px 0}
+code{user-select:all;font-size:16px;overflow-wrap:anywhere;color:#7ff7ad}small{color:#c1d6e4}p[role=alert]{color:#ffc5aa}
+</style>
+{% if rows %}
+<a href="/">← На сайт</a> · <a href="/admin/wars">Войны</a>
+<h1>Пароли для войн</h1>
+Логин <b>Administrator</b> · <a href="/wars/login">Страница входа</a>
+<p>Один профиль браузера занимает одно место. При очистке cookies потребуется отвязать прежний браузер. Замена пароля отключит оба устройства.</p>
+{% for row in rows %}
+<article><b>Пароль № {{row.id}}</b> · Занято {{row.devices|length}} из 2
+<details><summary>Показать пароль</summary><code>{{row.code}}</code></details>
+<form method="post">
+<input type="hidden" name="csrf" value="{{csrf}}"><input type="hidden" name="slot" value="{{row.id}}"><input type="hidden" name="version" value="{{row.version}}">
+{% for slot in row.devices %}<button name="action" value="{{slot}}" onclick="return confirm('Отключить этот браузер?')">Отвязать № {{1 if slot=='first' else 2}}</button> {% endfor %}
+<details><summary>Замена пароля</summary><button name="action" value="rotate" onclick="return confirm('Заменить пароль и отключить оба устройства?')">Заменить и отключить устройства</button></details>
+</form></article>
+{% endfor %}
+{% else %}
+<section><a href="/">← Статистика</a><h1>Клановые войны</h1>
+{% if error %}<p role="alert">{{error}}</p>{% endif %}
+<form method="post">
+<input type="hidden" name="csrf" value="{{csrf}}">
+<label>Логин<input name="login" autocomplete="username" required></label>
+<label>Пароль<input name="password" type="password" autocomplete="current-password" required></label>
+<button>Войти</button></form>
+<small>До двух браузеров на пароль. Вход действует 12 часов.</small></section>
+{% endif %}</html>
