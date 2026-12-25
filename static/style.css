@@ -587,33 +587,19 @@ table.levels-table .level-group-row.open td{border-bottom-color:transparent}
 }
 
 
-/* Put the building calculator beside the luck calculator on mobile. */
+/* Equal menu cells for calculators and links. */
+nav.modes{grid-template-columns:repeat(6,minmax(0,1fr));grid-auto-rows:1fr}
+nav.modes a,nav.modes button{
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  min-width:0;min-height:54px;padding:6px 2px;gap:3px;white-space:normal;
+  font-size:12px;line-height:1.12;text-align:center;text-decoration:none;
+  border-right:1px solid #3b321f;border-bottom:1px solid #3b321f;
+}
+nav.modes a{color:#f1c96d}
+nav.modes .mode-icon,nav.modes button small{margin:0}
 @media(max-width:760px){
-  .modes .luck-menu-button{
-    grid-column:1 / 3!important;
-    grid-row:auto!important;
-    border-top:0!important;
-    border-left:0!important;
-    border-right:1px solid #3b321f!important;
-  }
-  .modes .buildings-calc-menu-button{
-    grid-column:3 / 6!important;
-    grid-row:auto!important;
-    border-top:0!important;
-    border-left:0!important;
-    border-right:0!important;
-  }
-  .modes .luck-menu-button,.modes .buildings-calc-menu-button{
-    min-height:58px!important;
-    display:flex!important;
-    flex-direction:column!important;
-    justify-content:center!important;
-    gap:4px!important;
-    white-space:normal!important;
-    font-size:11px!important;
-    line-height:1.15!important;
-  }
-  .modes .buildings-calc-menu-button .mode-icon{font-size:17px!important;margin:0!important}
+  nav.modes{grid-template-columns:repeat(4,minmax(0,1fr))}
+  nav.modes a,nav.modes button{min-height:48px;font-size:10px;gap:2px;padding:4px 1px}
 }
 
 /* Compact characteristics in expanded organization member cards. */
