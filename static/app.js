@@ -342,6 +342,7 @@ async function loadOrganizations() {
   state.pages = Math.max(1, data.pages || 1);
   const title = type === "clan" ? "Рейтинг кланов" : "Рейтинг братств";
   $("tableTitle").textContent = title;
+  $("tableTitle").nextElementSibling.textContent = "Данные напрямую из профилей Wekings";
   $("resultCount").textContent = `${fmt(data.total)} ${type === "clan" ? "кланов" : "братств"}`;
   $("rankingTable").className = "organization-table";
   $("tableHead").innerHTML = `<tr><th>№</th><th>${type === "clan" ? "Клан" : "Братство"}</th><th>Игроков</th><th>Сумма статов</th><th>Изменение</th></tr>`;
@@ -700,6 +701,7 @@ async function loadLevelPlayers(level, target, toDate) {
 
 async function loadLevelGroups() {
   $("tableTitle").textContent = "Едина по уровням";
+  $("tableTitle").nextElementSibling.textContent = "Данные напрямую из профилей Wekings";
   $("resultCount").textContent = "";
   $("rankingTable").className = "levels-table";
   $("tableHead").innerHTML = '<tr><th>Уровень</th><th>Игроков</th><th>Сила</th><th>Статус</th></tr>';
@@ -780,6 +782,9 @@ async function loadPlayers() {
   if (!state.datesLoaded && data.dates?.length) fillDates(data.dates, data.date_from, data.date_to);
   state.pages = Math.max(1, data.pages);
   $("resultCount").textContent = `${fmt(data.total)} игроков`;
+  $("tableTitle").nextElementSibling.textContent = params.has("q")
+    ? "Поиск среди всех игроков"
+    : "До 1 000 активных за 7 дней к дате отчёта · бои, слава, серебро и прокачка";
   const statsMode = state.mode === "stats";
   const prefix = state.mode === "general" ? "Рейтинг" : state.mode === "growth" ? "Прирост" : state.mode === "best" ? "Лучшие приросты" : "Едина по уровням";
   if (statsMode) {

@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import os
+from functools import lru_cache
 import json
 import threading
 import time
@@ -677,6 +678,53 @@ def parse_date_for_api(value, fallback):
     except ValueError:
         return fallback
 
+def _activity_scores(totals):
+    """Equal weight per category. Equal positive gains receive equal ranks."""
+    from collections import Counter
+    from fractions import Fraction
+
+    scores = {pid: 0 for pid, values in totals.items() if any(values)}
+    for idx in range(4):
+        counts = Counter(totals[pid][idx] for pid in scores if totals[pid][idx])
+        size = sum(counts.values())
+        ranks = {0: 0}
+        cumulative = 0
+        for amount in sorted(counts):
+            cumulative += counts[amount]
+            ranks[amount] = Fraction(cumulative, size)
+        for pid in scores:
+            scores[pid] += ranks[totals[pid][idx]]
+    return tuple(sorted(scores, key=lambda pid: (-scores[pid], pid))[:1000])
+
+
+@lru_cache(maxsize=16)
+def _active_players(batches):
+    """Newest first. Only players present at the end of the period qualify."""
+    p = PlayerSnapshot
+    totals = {}
+    newer = {}
+    for index, batch in enumerate(batches):
+        rows = db.session.query(
+            p.player_id, p.wins, p.losses, p.glory, p.silver_stolen,
+            p.silver_lost, p.stat_sum,
+        ).filter(p.batch_at == batch).yield_per(1000)
+        for pid, *values in rows:
+            if index == 0:
+                totals[pid] = [0, 0, 0, 0]
+            elif pid not in totals:
+                continue
+            if pid in newer:
+                delta = [max(0, end - start) if None not in (end, start) else 0
+                         for end, start in zip(newer[pid], values)]
+                gains = totals[pid]
+                gains[0] += delta[0] + delta[1]
+                gains[1] += delta[2]
+                gains[2] += delta[3] + delta[4]
+                gains[3] += delta[5]
+            newer[pid] = values
+    return _activity_scores(totals)
+
+
 @app.get("/api/players")
 def api_players():
     page = max(1, request.args.get("page", 1, type=int))
@@ -692,6 +740,8 @@ def api_players():
     dates = completed_snapshot_dates()
     if not dates:
         max_level = db.session.query(db.func.max(Player.level)).scalar() or 44
+        if not query:
+            return jsonify(players=[], page=page, pages=0, total=0, dates=[], max_level=max_level)
         legacy_fields = {
             "glory": Player.glory,
             "power": Player.power,
@@ -770,33 +820,35 @@ def api_players():
             dates[1] if len(dates) > 1 else dates[0],
         )
 
-    # Для обычного рейтинга сначала выбираем только текущую страницу, затем
-    # получаем предыдущие значения лишь для этих 50 игроков. Старый запрос
-    # соединял целиком два снимка по ~8 тысяч строк и сортировал результат,
-    # из-за чего бесплатный PostgreSQL зависал на десятки секунд.
+    # One cohort per end snapshot, before sorting, level filters and pagination.
+    if not query:
+        end_day = game_date(date_to)
+        batches = (date_to,) + tuple(
+            dt for dt in dates if 1 <= (end_day - game_date(dt)).days <= 7
+        )
+        active_ids = _active_players(batches)
+
     if mode not in {"growth", "best"}:
         current_query = PlayerSnapshot.query.filter_by(batch_at=date_to)
         if query:
             current_query = current_query.filter(
                 PlayerSnapshot.nickname.ilike(f"%{query}%")
             )
+        else:
+            current_query = current_query.filter(PlayerSnapshot.player_id.in_(active_ids))
         if level:
             current_query = current_query.filter(PlayerSnapshot.level == level)
         sort_column = getattr(PlayerSnapshot, field_name)
-        # Главная страница открывается без фильтров. SQLAlchemy paginate()
-        # сначала делает тяжёлый COUNT(*) по всему снимку ~8 тыс. строк.
-        # Для обычного рейтинга количество уже известно из ScanState, поэтому
-        # используем LIMIT/OFFSET и не выполняем отдельный COUNT.
         if not query and not level and page >= 1:
             offset = (page - 1) * per_page
-            items = (current_query.order_by(sort_column.desc().nullslast())
+            items = (current_query.order_by(sort_column.desc().nullslast(), PlayerSnapshot.player_id)
                      .offset(offset).limit(per_page).all())
-            total = int((db.session.get(ScanState, 1).found_players or 0))
+            total = len(active_ids)
             pages = max(1, (total + per_page - 1) // per_page)
             result_page = page
         else:
             result = current_query.order_by(
-                sort_column.desc().nullslast()
+                sort_column.desc().nullslast(), PlayerSnapshot.player_id
             ).paginate(page=page, per_page=per_page, error_out=False)
             items = result.items
             total = result.total
@@ -910,10 +962,12 @@ def api_players():
     statement = statement.filter(current.batch_at == date_to)
     if query:
         statement = statement.filter(current.nickname.ilike(f"%{query}%"))
+    else:
+        statement = statement.filter(current.player_id.in_(active_ids))
     if level:
         statement = statement.filter(current.level == level)
     if mode in {"growth", "best"}:
-        statement = statement.filter(gain_column > 0).order_by(gain_column.desc().nullslast())
+        statement = statement.filter(gain_column > 0).order_by(gain_column.desc().nullslast(), current.player_id)
     else:
         statement = statement.order_by(value_column.desc().nullslast())
     result = statement.paginate(page=page, per_page=per_page, error_out=False)
