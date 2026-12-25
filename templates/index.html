@@ -130,10 +130,24 @@
         <div><h2>⚔ РАСЧЁТ УДАЧИ</h2><p id="luckSubtitle">Сначала выберите братство и кому нужна удача</p></div>
         <button id="luckClose" type="button">Свернуть ↑</button>
       </div>
+      <fieldset id="luckPriority" style="border:0;margin:12px 0;padding:0;min-width:0">
+        <legend style="color:#e6c68b;margin-bottom:8px">Кто отдаёт удачу первым?</legend>
+        <div style="display:flex;gap:10px;flex-wrap:wrap">
+          <label><input type="radio" name="luckPriority" value="power" checked> По силе</label>
+          <label><input type="radio" name="luckPriority" value="stats"> По статам</label>
+        </div>
+      </fieldset>
+      <style>
+        #luckPriority label{display:flex;align-items:center;gap:8px;flex:1 0 115px;background:#201e1b;border:1px solid #504638;border-radius:12px;padding:12px;color:#fff;cursor:pointer}
+        #luckPriority input{appearance:none;width:20px;height:20px;padding:0;margin:0;border:1px solid #897b62;border-radius:5px;display:grid;place-items:center}
+        #luckPriority input:checked{background:#edc476;color:#17130d}
+        #luckPriority input:checked::before{content:"✓";font:bold 16px/1 sans-serif}
+        #luckPriority label:has(input:checked){border-color:#edc476;color:#edc476}
+      </style>
       <div class="luck-info">
         <div class="luck-info-title">ℹ Как работает пожелание удачи</div>
         <div class="luck-info-grid">
-          <span>1.</span><p><b>Сначала удачу отдают самые сильные игроки.</b></p>
+          <span>1.</span><p>Сначала раздают игроки от 30 уровня, затем остальные. <b id="luckRule">В каждой группе первыми раздают игроки с большей силой.</b></p>
           <span>2.</span><p><b>Порядок галочек важен</b> — первый выбранный получает удачу первым, затем второй и т.д.</p>
         </div>
       </div>
@@ -146,6 +160,14 @@
         </label>
       </div>
       <div id="luckDraftStatus" class="luck-draft-status">Изменения сохраняются автоматически</div>
+      <div id="luckSettings" class="hidden">
+        <details class="luck-member-box" id="luckAway">
+          <summary style="cursor:pointer;padding:10px 0;color:#edc476;font-weight:700">В запое · <span id="luckAwayCount">0</span></summary>
+          <p>Отметьте тех, кто не может желать удачу. Получать её они могут.</p>
+          <div id="luckAwayMembers" class="luck-members"></div>
+        </details>
+        <div class="luck-member-tools"><button id="luckReset" type="button">Сбросить настройки братства</button></div>
+      </div>
       <div id="luckPotionBox" class="luck-member-box hidden">
         <div class="luck-member-head"><strong>🧪 Кто пьёт Зелье Обновления Пожеланий?</strong><span>Выберите игроков, которые используют зелье. Для них лимит пожеланий увеличится с 3 до 6.</span></div>
         <div id="luckPotionMembers" class="luck-members"></div>
@@ -253,6 +275,6 @@
     <button data-mobile-mode="growth"><span class="nav-icon">↗</span>Прирост</button>
     <button id="mobilePlayer"><span class="nav-icon">♙</span>Игрок</button>
   </nav>
-  <script src="/static/app.js?v=117"></script>
+  <script src="/static/app.js?v=120"></script>
 </body>
 </html>

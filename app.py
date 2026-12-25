@@ -1753,7 +1753,7 @@ def valid_group_name(value):
 @app.get("/api/luck/brotherhoods")
 def api_luck_brotherhoods():
     names = set()
-    for row in Player.query.with_entities(Player.brotherhood).all():
+    for row in Player.query.with_entities(Player.brotherhood).distinct().yield_per(250):
         name = (row[0] or "").strip()
         if valid_group_name(name):
             names.add(name)
@@ -1766,6 +1766,7 @@ def api_luck_members():
     if not brotherhood:
         return jsonify(error="Не указано братство"), 400
     players = (Player.query
+        .with_entities(Player.id, Player.nickname, Player.level, Player.power, Player.brotherhood)
         .filter(Player.brotherhood.isnot(None))
         .filter(Player.brotherhood == brotherhood)
         .all())
@@ -1793,7 +1794,7 @@ def api_luck():
     получателю — максимум 1; получить выбранный игрок может не больше
     указанного пользователем количества (5, 7 или 9); себе нельзя.
     Отдающие сначала сортируются по уровню (30+ имеют приоритет), затем внутри
-    каждой группы по силе от большей к меньшей. Получатели идут строго в порядке
+    каждой группы по убыванию силы или суммы статов. Получатели идут строго в порядке
     постановки галочек.
     """
     if request.method == "POST":
@@ -1810,6 +1811,8 @@ def api_luck():
         return jsonify(error="Не указано братство"), 400
 
     players = (Player.query
+        .with_entities(Player.id, Player.nickname, Player.level, Player.power, Player.brotherhood,
+                       Player.defense, Player.agility, Player.mastery)
         .filter(Player.brotherhood.isnot(None))
         .filter(Player.brotherhood == brotherhood)
         .all())
@@ -1851,7 +1854,7 @@ def api_luck():
             potion_users.add(pid)
 
     # Порядок получателей = порядок, в котором пользователь ставил галочки.
-    # Первый выбранный получает удачу от самых сильных игроков первым,
+    # Первый выбранный получает удачу первым,
     # затем распределение переходит ко второму выбранному и т.д.
     if requested_raw:
         ordered_ids = []
@@ -1869,9 +1872,25 @@ def api_luck():
     used_pairs = set()
     assignments = []
 
-    # Сильные игроки отдают первыми. Обычный лимит — 3 удачи,
+    # Меняем только очередь отдающих после определения состава и получателей.
+    priority = payload.get("priority", "power") if request.method == "POST" else "power"
+    if priority not in ("power", "stats"):
+        return jsonify(error="Неизвестный способ раздачи"), 400
+    if priority == "stats":
+        # При равенстве суммы сохраняем исходный порядок по силе и имени.
+        players.sort(key=lambda p: (
+            int(p.level or 0) >= 30,
+            sum(int(v or 0) for v in (p.power, p.defense, p.agility, p.mastery)),
+        ), reverse=True)
+
+    # Сначала раздают игроки с более высоким приоритетом. Обычный лимит — 3 удачи,
     # с Зельем Обновления Пожеланий — 6 удач. Одному получателю — не более одной.
-    for giver in players:
+    away_raw = payload.get("away", []) if request.method == "POST" else []
+    if not isinstance(away_raw, list):
+        return jsonify(error="Неверный список игроков в запое"), 400
+    away = {pid for pid in away_raw if type(pid) is int and pid in player_by_id}
+    givers = [p for p in players if p.id not in away]
+    for giver in givers:
         giver_limit = 6 if giver.id in potion_users else 3
         for _ in range(giver_limit):
             candidate = next((r for r in receivers
@@ -1906,7 +1925,7 @@ def api_luck():
         })
 
     requested_total = sum(selected.values())
-    total_capacity = sum(6 if giver.id in potion_users else 3 for giver in players)
+    total_capacity = sum(6 if giver.id in potion_users else 3 for giver in givers)
     return jsonify(
         brotherhood=brotherhood,
         players=len(players),
