@@ -129,6 +129,8 @@ def register_access(app, db, owner, owner_guard):
                         values = dict(nonce=nonce, first=None, second=None)
                     con.execute(update(slots).where(slots.c.id==n).values(**values))
             if not error:
+                if action in ('custom','rotate'):
+                    session['war_saved'] = n
                 return redirect(f'/admin/war-passwords#slot-{n}',303)
         with db.engine.connect() as con:
             encrypted = codes(con)
@@ -138,7 +140,7 @@ def register_access(app, db, owner, owner_guard):
                     for r in current]
             bindings = {(r.id,i):getattr(r,k) for r in current for i,k in enumerate(LABELS,1)}
             war_history.describe(con, rows, bindings)
-        return screen(rows=rows, error=error, editing=n)
+        return screen(rows=rows, error=error, editing=n, saved=session.pop('war_saved', None))
 
     @app.route('/wars/login', methods=['GET','POST'])
     def war_login():
@@ -156,9 +158,10 @@ def register_access(app, db, owner, owner_guard):
                 return screen(error='Попробуйте через минуту.'),429
             times.append(now)
         bad = 'Проверьте логин и пароль.'
-        if request.form.get('login') != 'Administrator':
+        if request.form.get('login','').strip().casefold() != 'administrator':
             return screen(error=bad),401
-        supplied = request.form.get('password','').encode()
+        # Saved passwords never have leading or trailing whitespace.
+        supplied = request.form.get('password','').strip().encode()
         if not 8 <= len(supplied) <= 512:
             return screen(error=bad),401
         init()

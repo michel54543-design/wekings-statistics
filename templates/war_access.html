@@ -11,7 +11,32 @@ code{user-select:all;font-size:16px;overflow-wrap:anywhere;color:#7ff7ad}small{c
 .device,.entry{padding:10px 0;border-top:1px solid #285471;overflow-wrap:anywhere}
 .device{margin-top:10px}.recent{color:#7ff7ad}.history{max-height:340px;overflow:auto}
 details{margin:6px 0}summary{padding:3px 0}
+.secret{display:flex;align-items:stretch;margin:4px 0 16px;gap:6px}
+.secret input{min-width:0;flex:1;margin:0}
+.secret button{margin:0;font-size:14px;min-width:92px}
+input[readonly]{background:#dae7ef;color:#15314a}
 </style>
+{% macro secret(name,title,ident,auto) %}
+<label for="{{ident}}">{{title}}</label>
+<div class="secret">
+<input type="password" id="{{ident}}" name="{{name}}" autocomplete="{{auto}}" autocapitalize="none" autocorrect="off" spellcheck="false" {% if auto=='new-password' %}minlength="8" maxlength="128"{% endif %} required>
+<button type="button" aria-controls="{{ident}}" aria-pressed="false" onclick="toggleSecret(this)">Показать</button>
+</div>
+{% endmacro %}
+<script>
+function toggleSecret(button) {
+  const field = document.getElementById(button.getAttribute('aria-controls'));
+  const reveal = field.type === 'password';
+  field.type = reveal ? 'text' : 'password';
+  button.setAttribute('aria-pressed', String(reveal));
+  button.textContent = reveal ? 'Скрыть' : 'Показать';
+}
+function hideSecrets() {
+  document.querySelectorAll('.secret button[aria-pressed="true"]').forEach(toggleSecret);
+}
+document.addEventListener('submit', hideSecrets);
+document.addEventListener('visibilitychange', () => { if (document.hidden) hideSecrets(); });
+</script>
 {% if rows %}
 <a href="/">← На сайт</a> · <a href="/admin/wars">Войны</a>
 <h1>Пароли для войн</h1>
@@ -20,6 +45,7 @@ details{margin:6px 0}summary{padding:3px 0}
 {% for row in rows %}
 {% if loop.first %}<small>Время московское. Указаны успешные входы в войны. Местоположение по IP приблизительное, VPN может изменить результат. Данные браузера могут быть неточными. <a href="https://db-ip.com" rel="noreferrer">IP Geolocation by DB-IP</a></small>{% endif %}
 <article id="slot-{{row.id}}"><b>Пароль № {{row.id}}</b> · Занято {{row.devices|length}} из 2
+{% if saved==row.id %}<p role="status" class="recent">Пароль № {{row.id}} сохранён.</p>{% endif %}
 <details><summary>Показать пароль</summary><code>{{row.code or "Необходимо заменить пароль"}}</code></details>
 <form method="post">
 <input type="hidden" name="csrf" value="{{csrf}}"><input type="hidden" name="slot" value="{{row.id}}"><input type="hidden" name="version" value="{{row.version}}">
@@ -47,8 +73,8 @@ details{margin:6px 0}summary{padding:3px 0}
 <input type="hidden" name="csrf" value="{{csrf}}">
 <input type="hidden" name="slot" value="{{row.id}}">
 <input type="hidden" name="version" value="{{row.version}}">
-<label>Новый пароль (8–128 символов)<input type="password" name="new_password" minlength="8" maxlength="128" autocomplete="new-password" required></label>
-<label>Повтори пароль<input type="password" name="repeat_password" minlength="8" maxlength="128" autocomplete="new-password" required></label>
+{{secret('new_password','Новый пароль (8–128 символов)','new-' ~ row.id,'new-password')}}
+{{secret('repeat_password','Повтори пароль','repeat-' ~ row.id,'new-password')}}
 <small>Сохранение отключит устройства только для пароля № {{row.id}}.</small><br>
 <button name="action" value="custom">Сохранить пароль</button>
 </form></details></article>
@@ -58,8 +84,8 @@ details{margin:6px 0}summary{padding:3px 0}
 {% if error %}<p role="alert">{{error}}</p>{% endif %}
 <form method="post">
 <input type="hidden" name="csrf" value="{{csrf}}">
-<label>Логин<input name="login" autocomplete="username" required></label>
-<label>Пароль<input name="password" type="password" autocomplete="current-password" required></label>
+<label>Логин<input name="login" value="Administrator" autocomplete="username" readonly></label>
+{{secret('password','Пароль','war-password','current-password')}}
 <button>Войти</button></form>
 <small>До двух браузеров на пароль. Вход действует 12 часов. Для защиты доступа владелец видит время входа и активности, систему, браузер, примерный город и частично скрытый IP. История хранится 30 дней.</small></section>
 {% endif %}</html>
