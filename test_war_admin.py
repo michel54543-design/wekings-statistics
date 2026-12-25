@@ -29,7 +29,7 @@ class Tests(TestCase):
         self.assertEqual(data['rows'][0][0]['name'],'5')
         self.assertEqual(data['totals'],[75,200])
         with Flask(__name__).test_request_context():
-            self.assertIn('166.7 %',render_template('wars.html',tabs=TABS,tab=1,wid=4767,**data))
+            self.assertIn('166,7 %',render_template('wars.html',tabs=TABS,tab=1,wid=4767,**data))
         self.assertRaises(ValueError,roster,get('/clan/war/4767/warriors/attacker'),6)
         self.assertRaises(ValueError,load,get,1,999,lookup)
         self.assertEqual(compare([[1],[2]],{})[1],[None,None])

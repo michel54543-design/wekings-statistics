@@ -1,31 +1,111 @@
-<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Войны · WeKings</title>
+<!doctype html>
+<html lang="ru">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Войны{% if wid %} № {{wid}}{% endif %} · WeKings</title>
 <style>
-body{margin:auto;padding:16px;max-width:940px;background:#071827;color:#f3f8ff;font:16px/1.5 system-ui}
-a{color:#83dbff}nav,.pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:8px 0}
-nav a,article,section{background:#0c3049;border:1px solid #285471;padding:12px;border-radius:9px;overflow-wrap:anywhere}
-nav a{text-align:center;text-decoration:none}article{margin:12px 0}article a{display:block;padding:8px 0}
-[aria-current],.win{color:#7ff7ad;font-weight:bold}small{display:block;color:#b7d3ea}strong{float:right}
-@media(max-width:600px){body{padding:7px;font-size:14px}section{padding:6px}strong{float:none;display:block}}
-@media print{nav,button,body>a{display:none}body,section,small{background:white;color:black}.win{color:green}.pair{break-inside:avoid}}
+body{margin:auto;padding:16px;max-width:1160px;background:#071827;color:#f3f8ff;font:16px/1.4 "DejaVu Sans",sans-serif}
+a{color:#83dbff}
+nav,.pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:2%;margin:3px 0}
+nav{gap:8px}
+nav a,article,button{background:#0c3049;border:1px solid #285471;padding:12px;border-radius:9px;overflow-wrap:anywhere}
+nav a{text-align:center;text-decoration:none}
+article{margin:12px 0}
+article a{display:block;padding:8px 0}
+[aria-current]{color:#7ff7ad;font-weight:bold}
+body.report{background:white;color:#13293b}
+.bar,header,.line,.stats{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.bar{margin-bottom:12px;flex-wrap:wrap}
+.bar a{color:#235698}
+button{color:white;cursor:pointer}
+h1{font-size:1.1em;margin:0}
+header,section{padding:7px 14px;overflow-wrap:anywhere}
+header{background:#225698;color:white;font-size:clamp(17px,2vw,24px);font-weight:bold}
+header+header{background:#913e21}
+section{background:#eaf2f8}
+.pair:nth-child(odd) section{background:#f6f8fb}
+.line{display:grid;grid-template-columns:52% auto 23%;font-size:clamp(14px,1.4vw,17px)}
+.line b{font-size:1.15em}
+strong{font-size:1.35em;text-align:right}
+.stats{flex-wrap:wrap;gap:2px 5px;margin:4px 8% 0 0;font-size:clamp(13px,1.45vw,17px)}
+.stats span,header span,strong{white-space:nowrap}
+.win,.result{color:#09694f}
+.result{font-size:clamp(16px,1.8vw,22px);font-weight:bold;margin:12px 0}
+small{color:#476176}
+@media screen and (max-width:800px){
+ body{padding:6px;font-size:14px}
+ header,section{padding:6px}
+ header,.line{display:flex;align-items:baseline;flex-wrap:wrap;gap:3px 6px}
+ header{flex-direction:column;align-items:stretch}header span{text-align:right}
+ .line b{width:100%}
+ .stats{margin-right:0}
+ strong{font-size:17px}
+ button{padding:6px}
+}
+@page{size:A4 landscape;margin:10mm}
+@media print{
+ body{padding:0;print-color-adjust:exact;-webkit-print-color-adjust:exact}
+ .bar a,button{display:none}
+ header,section{padding:4px 9px}
+ .line,.stats{font-size:14px}
+ .pair{break-inside:avoid}
+ .result{break-before:avoid}
+}
 </style>
-<a href="/">← Статистика</a>
-<h1>Клановые войны{% if wid %} · № {{ wid }}{% endif %}</h1>
-<nav>{% for title in tabs %}<a href="?tab={{ loop.index0 }}" {% if tab==loop.index0 %}aria-current="page"{% endif %}>{{ title }}</a>{% endfor %}</nav>
-{% if error %}<p role="alert">{{error}}</p>
-{% elif rows %}
-<p>{{wars[wid]}}</p>
-<small>Состав по заявке · Параметры по последним данным базы · Сортировка по сумме</small>
-<div class="pair">{% for clan,count,path in info %}<section><small>{{ 'Атакующие' if loop.first else 'Защитники' }}</small><b>{{ clan or 'Воинов' }}</b> · {{count}}<br>Сумма {{ totals[loop.index0] if totals[loop.index0]!=none else '—' }}</section>{% endfor %}</div>
-{% if none in totals %}Недостаточно данных для сравнения.
-{% else %}{% set gap=(totals[0]-totals[1])|abs %}
-{% if gap %}Преимущество {{'слева' if totals[0]>totals[1] else 'справа'}} · {{gap}} {% if totals|min %}({{(100*gap/(totals|min))|round(1)}} %){% endif %}{% else %}Суммы равны{% endif %}{% endif %}
-{% for pair in rows %}<div class="pair">{% for p in pair %}<section>{% if p %}
-{% set other=pair[1-loop.index0] %}
-<strong class="{{'win' if none not in totals and other and p.score>other.score else ''}}">{{p.score if p.score!=none else 'Нет данных'}}</strong>
-<b>{{p.name}}</b> · ур. {{p.level or '—'}}
-<small>{% for v in p.stats %}{{['Сил.','Защ.','Лов.','Маст.','Жив.'][loop.index0]}} {{ v if v!=none else '—' }} {% endfor %}</small>
-{% else %}—{% endif %}</section>{% endfor %}</div>{% endfor %}
+{% macro num(x) -%}{{ '{:,}'.format(x)|replace(',', ' ') if x is not none else '—' }}{%- endmacro %}
+<body class="{{ 'report' if rows else '' }}">
+{% if rows %}
+<div class="bar">
+<a href="?tab={{tab}}">← К списку войн</a>
+<h1>Война № {{wid}}</h1>
 <button onclick="window.print()">Печать / PDF</button>
-{% else %}{% for id,caption in wars.items() %}<article>{{caption}}<a href="?tab={{tab}}&amp;war={{id}}">Сравнить составы № {{id}}</a></article>{% else %}Нет доступных карточек. Проверьте вход в игру и выбранный раздел.{% endfor %}{% endif %}
-</html>
+</div>
+{% set names=[info[0][0] or 'Атакующие',info[1][0] or 'Защитники'] %}
+<main>
+<div class="pair">
+{% for name in names %}
+<header title="{{ 'Атакующие' if loop.first else 'Защитники' }} · {{info[loop.index0][1]}}">
+<b>{{name}}</b><span>{{num(totals[loop.index0])}}</span>
+</header>
+{% endfor %}
+</div>
+{% for pair in rows %}
+<div class="pair">
+{% for p in pair %}
+<section>
+{% if p %}
+{% set other=pair[1-loop.index0] %}
+<div class="line">
+<b>{{p.name}}</b><span>ур. {{p.level or '—'}}</span>
+<strong class="{{'win' if none not in totals and other and p.score>other.score else ''}}">{{num(p.score)}}</strong>
+</div>
+<div class="stats">
+{% for v in p.stats %}
+<span>{{['Сил.','Защ.','Лов.','Маст.','Жив.'][loop.index0]}} {{num(v)}}</span>
+{% endfor %}
+</div>
+{% else %}—{% endif %}
+</section>
+{% endfor %}
+</div>
+{% endfor %}
+</main>
+{% if none in totals %}
+<p>Не все характеристики доступны. Сравнение сумм отключено.</p>
+{% elif totals[0]==totals[1] %}
+<p class="result">Суммы характеристик равны — по {{num(totals[0])}}.</p>
+{% else %}
+{% set i=0 if totals[0]>totals[1] else 1 %}
+{% set gap=totals[i]-totals[1-i] %}
+{% set unit='баллов' if 11<=gap%100<=14 else 'балл' if gap%10==1 else 'балла' if gap%10 in [2,3,4] else 'баллов' %}
+<p class="result">{{names[i]}} опережает «{{names[1-i]}}» на {{num(gap)}} {{unit}} по сумме характеристик{% if totals|min %} ({{'%.1f'|format(100*gap/(totals|min))|replace('.', ',')}} %){% endif %}.</p>
+{% endif %}
+<small>Слева — атакующие, справа — защитники. Составы из заявки, характеристики по последним данным базы. Зелёным выделена бо́льшая сумма в паре.</small>
+{% else %}
+<a href="/">← Статистика</a>
+<h1>Клановые войны</h1>
+<nav>{% for title in tabs %}<a href="?tab={{loop.index0}}" {% if tab==loop.index0 %}aria-current="page"{% endif %}>{{title}}</a>{% endfor %}</nav>
+{% if error %}<p role="alert">{{error}}</p>
+{% else %}{% for id,caption in wars.items() %}<article><a href="?tab={{tab}}&amp;war={{id}}">{{caption}} · Открыть войну № {{id}}</a></article>{% else %}Нет доступных карточек. Проверьте вход в игру и выбранный раздел.{% endfor %}{% endif %}
+{% endif %}
+</body></html>
