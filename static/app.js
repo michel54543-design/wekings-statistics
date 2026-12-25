@@ -523,7 +523,23 @@ async function loadLuckMembers(brotherhood) {
   renderLuckMembers(data.players || []);
 }
 
+let luckRevision = 0;
+$("luckPriority").onchange = () => {
+  luckRevision++;
+  $("luckRule").textContent = $("luckPriority").querySelector(":checked").value === "stats"
+    ? "В каждой группе сравниваем сумму силы, защиты, ловкости и мастерства без живучести. Чем больше сумма, тем раньше игрок раздаёт удачу."
+    : "В каждой группе первыми раздают игроки с большей силой.";
+  if (!$("luckMemberBox").classList.contains("hidden") && !document.querySelector(".luck-member-check:checked")) return;
+  if ($("luckMemberBox").classList.contains("hidden")) return;
+  state.luckText = "";
+  $("luckActions").classList.add("hidden");
+  $("luckSummary").textContent = "";
+  $("luckResults").textContent = "Способ раздачи изменён. Рассчитайте удачу заново.";
+};
+
 async function calculateLuck() {
+  const revision = ++luckRevision;
+  const priority = $("luckPriority").querySelector(":checked").value;
   const checks = [...document.querySelectorAll(".luck-member-check:checked")]
     .sort((a, b) => Number(a.dataset.selectionOrder || 0) - Number(b.dataset.selectionOrder || 0));
   if (!state.luckBrotherhood || !checks.length) return;
@@ -537,9 +553,10 @@ async function calculateLuck() {
   const response = await fetch("/api/luck", {
     method: "POST",
     headers: {"Content-Type": "application/json"},
-    body: JSON.stringify({brotherhood: state.luckBrotherhood, requests, potion_users})
+    body: JSON.stringify({brotherhood: state.luckBrotherhood, requests, potion_users, priority})
   });
   const data = await response.json();
+  if (revision !== luckRevision) return;
   if (!response.ok) throw new Error(data.error || "Не удалось рассчитать удачу");
 
   const lines = [];
