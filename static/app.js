@@ -346,7 +346,7 @@ async function loadOrganizations() {
   state.pages = Math.max(1, data.pages || 1);
   const title = type === "clan" ? "Рейтинг кланов" : "Рейтинг братств";
   $("tableTitle").textContent = title;
-  $("tableTitle").nextElementSibling.textContent = "Учитываются только игроки из топ-1 000 по активности за 7 дней";
+  $("tableTitle").nextElementSibling.textContent = "Учитываются все участники на дату отчёта";
   $("resultCount").textContent = `${fmt(data.total)} ${type === "clan" ? "кланов" : "братств"}`;
   $("rankingTable").className = "organization-table";
   $("tableHead").innerHTML = `<tr><th>№</th><th>${type === "clan" ? "Клан" : "Братство"}</th><th>Игроков</th><th>Сумма статов</th><th>Изменение</th></tr>`;

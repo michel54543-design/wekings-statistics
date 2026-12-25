@@ -1966,7 +1966,6 @@ def api_organizations():
             return fallback
 
     date_to = parse_date(request.args.get("to"), dates[0])
-    active_ids = _ranking_ids(date_to, dates)
     date_to_index = dates.index(date_to)
     date_from = dates[min(date_to_index + 1, len(dates) - 1)]
     group_column = (
@@ -1988,7 +1987,7 @@ def api_organizations():
             group_column.label("group_name"),
             PlayerSnapshot.batch_at,
         )
-        .filter(PlayerSnapshot.batch_at.in_([date_from, date_to]), PlayerSnapshot.player_id.in_(active_ids))
+        .filter(PlayerSnapshot.batch_at.in_([date_from, date_to]))
         .all()
     )
 
@@ -2063,7 +2062,7 @@ def api_organizations():
                     PlayerSnapshot.clan,
                     PlayerSnapshot.batch_at,
                 )
-                .filter(PlayerSnapshot.batch_at.in_([weekly_from, date_to]), PlayerSnapshot.player_id.in_(active_ids))
+                .filter(PlayerSnapshot.batch_at.in_([weekly_from, date_to]))
                 .all()
             )
             weekly_old = {}
