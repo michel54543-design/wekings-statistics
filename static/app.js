@@ -410,6 +410,7 @@ async function loadOrganizations() {
 // Авточерновик распределения удачи. Локальное сохранение, отдельно по дате и братству.
 // Не подключается к статистическим API и не изменяет серверные данные.
 let luckRoster = null;
+let selectionOrder = 0;
 let rosterRequest = 0;
 const lastTeamKey = "wekings_luck_last_team";
 function luckDraftKey() { return "wekings_luck_v3_" + encodeURIComponent(state.luckBrotherhood); }
@@ -455,7 +456,7 @@ function saveLuckDraft(step = "members") {
     invalidateLuck();
     const selected = [...document.querySelectorAll(".luck-member-check:checked")].map(check => ({id:Number(check.dataset.playerId), amount:Number(document.querySelector(`.luck-member-amount[data-player-id=\"${check.dataset.playerId}\"]`)?.value || 5), order:Number(check.dataset.selectionOrder || 0)}));
     const potion = [...document.querySelectorAll(".luck-potion-check:checked")].map(c => Number(c.dataset.playerId));
-    localStorage.setItem(luckDraftKey(), JSON.stringify({version:3,away:awayIds(),priority:$("luckPriority").querySelector(":checked").value,brotherhood:state.luckBrotherhood,step,selected,potion,savedAt:Date.now()}));
+    localStorage.setItem(luckDraftKey(), JSON.stringify({version:3,away:awayIds(),priority:$("luckPriority").querySelector(":checked").value,brotherhood:state.luckBrotherhood,step,selected,potion}));
     updateLuckDraftStatus("✓ Сохранено в этом браузере до ручного сброса", true);
   } catch (_) { updateLuckDraftStatus("Не удалось сохранить черновик — проверьте память браузера"); }
 }
@@ -514,7 +515,7 @@ function renderLuckMembers(players) {
       </span>
     </label>`).join("") : '<p class="life-empty">В братстве нет участников.</p>';
 
-  let selectionOrder = 0;
+  selectionOrder = 0;
   list.querySelectorAll(".luck-member-check").forEach(check => {
     check.onchange = () => {
       const choices = list.querySelector(`.luck-member-choices[data-player-id="${check.dataset.playerId}"]`);
@@ -1224,7 +1225,10 @@ $("luckPotionContinue").onclick = () => {
 
 $("luckSelectAll").onclick = () => {
   document.querySelectorAll(".luck-member-check").forEach(check => {
-    if (!check.checked) { check.checked = true; check.onchange(); }
+    if (!check.checked) {
+      check.checked = true;
+      check.dataset.selectionOrder = String(++selectionOrder);
+    }
     const choices = document.querySelector(`.luck-member-choices[data-player-id="${check.dataset.playerId}"]`);
     if (choices) choices.querySelectorAll(".luck-member-choice").forEach(button => { button.disabled = false; });
   });
