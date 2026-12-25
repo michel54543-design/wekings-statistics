@@ -1753,7 +1753,7 @@ def valid_group_name(value):
 @app.get("/api/luck/brotherhoods")
 def api_luck_brotherhoods():
     names = set()
-    for row in Player.query.with_entities(Player.brotherhood).all():
+    for row in Player.query.with_entities(Player.brotherhood).distinct().yield_per(250):
         name = (row[0] or "").strip()
         if valid_group_name(name):
             names.add(name)
@@ -1766,6 +1766,7 @@ def api_luck_members():
     if not brotherhood:
         return jsonify(error="Не указано братство"), 400
     players = (Player.query
+        .with_entities(Player.id, Player.nickname, Player.level, Player.power, Player.brotherhood)
         .filter(Player.brotherhood.isnot(None))
         .filter(Player.brotherhood == brotherhood)
         .all())
@@ -1810,6 +1811,8 @@ def api_luck():
         return jsonify(error="Не указано братство"), 400
 
     players = (Player.query
+        .with_entities(Player.id, Player.nickname, Player.level, Player.power, Player.brotherhood,
+                       Player.defense, Player.agility, Player.mastery)
         .filter(Player.brotherhood.isnot(None))
         .filter(Player.brotherhood == brotherhood)
         .all())
