@@ -7,7 +7,7 @@
 body{margin:auto;padding:16px;max-width:1160px;background:#071827;color:#f3f8ff;font:16px/1.4 "DejaVu Sans",sans-serif}
 a{color:#83dbff}
 nav,.pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:2%;margin:3px 0}
-nav{gap:8px}
+nav{grid-template-columns:1fr;gap:10px}
 nav a,article,button{background:#0c3049;border:1px solid #285471;padding:12px;border-radius:9px;overflow-wrap:anywhere}
 nav a{text-align:center;text-decoration:none}
 article{margin:12px 0}
@@ -110,7 +110,11 @@ small{color:#476176}
 <a href="/">← Статистика</a>
 <h1>Клановые войны</h1>
 {% if state %}<p>Проверка «Назначены» каждые 5 минут · {{state.checked}} · {% if state.interrupted %}Проверка прервана. Показаны сохранённые данные.{% else %}Назначено войн {{state.count}} · Ошибок {{state.errors}}{% endif %}</p>{% endif %}
-<nav>{% for title in tabs %}<a href="?tab={{loop.index0}}" {% if tab==loop.index0 %}aria-current="page"{% endif %}>{{title}}</a>{% endfor %}</nav>
+<nav>
+{% for index in (1, 3) %}
+<a href="?tab={{index}}" {% if tab==index %}aria-current="page"{% endif %}>{{tabs[index]}}</a>
+{% endfor %}
+</nav>
 {% if error %}<p role="alert">{{error}}</p>
 {% else %}{% for id,caption in wars.items() %}<article><a href="?tab={{tab}}&amp;war={{id}}">{{caption}} · Открыть войну № {{id}}</a></article>{% else %}Нет доступных карточек. Проверьте вход в игру и выбранный раздел.{% endfor %}{% endif %}
 {% endif %}
