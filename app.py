@@ -725,6 +725,17 @@ def _active_players(batches):
     return _activity_scores(totals)
 
 
+def _ranking_ids(end, dates=None):
+    """Use the same seven-day cohort for every ranking ending at this snapshot."""
+    if dates is None:
+        dates = completed_snapshot_dates()
+    end_day = game_date(end)
+    batches = (end,) + tuple(
+        dt for dt in dates if 1 <= (end_day - game_date(dt)).days <= 7
+    )
+    return _active_players(batches)
+
+
 @app.get("/api/players")
 def api_players():
     page = max(1, request.args.get("page", 1, type=int))
@@ -740,60 +751,7 @@ def api_players():
     dates = completed_snapshot_dates()
     if not dates:
         max_level = db.session.query(db.func.max(Player.level)).scalar() or 44
-        if not query:
-            return jsonify(players=[], page=page, pages=0, total=0, dates=[], max_level=max_level)
-        legacy_fields = {
-            "glory": Player.glory,
-            "power": Player.power,
-            "defense": Player.defense,
-            "agility": Player.agility,
-            "mastery": Player.mastery,
-            "vitality": Player.vitality,
-            "stat_sum": Player.stat_sum,
-            "wins": Player.wins,
-            "losses": Player.losses,
-            "dragon_wins": Player.dragon_wins,
-            "serpent_wins": Player.serpent_wins,
-        }
-        statement = Player.query
-        if query:
-            statement = statement.filter(Player.nickname.ilike(f"%{query}%"))
-        if level:
-            statement = statement.filter(Player.level == level)
-        sort_column = legacy_fields.get(metric, Player.glory)
-        result = statement.order_by(sort_column.desc().nullslast()).paginate(
-            page=page, per_page=per_page, error_out=False
-        )
-        return jsonify(
-            players=[
-                {
-                    "id": p.id,
-                    "nickname": p.nickname,
-                    "level": p.level,
-                    "glory": p.glory,
-                    "power": p.power,
-                    "defense": p.defense,
-                    "agility": p.agility,
-                    "mastery": p.mastery,
-                    "vitality": p.vitality,
-                    "stat_sum": p.stat_sum,
-                    "wins": p.wins,
-                    "losses": p.losses,
-                    "dragon_wins": p.dragon_wins,
-                    "serpent_wins": p.serpent_wins,
-                    "gain": None,
-                    "clan": p.clan,
-                    "brotherhood": p.brotherhood,
-                    "profile_url": f"https://playwekings.mobi/hero/detail?player={p.id}",
-                }
-                for p in result.items
-            ],
-            page=result.page,
-            pages=result.pages,
-            total=result.total,
-            dates=[],
-            max_level=max_level,
-        )
+        return jsonify(players=[], page=page, pages=0, total=0, dates=[], max_level=max_level)
 
     def parse_date(value, fallback):
         if not value:
@@ -820,13 +778,7 @@ def api_players():
             dates[1] if len(dates) > 1 else dates[0],
         )
 
-    # One cohort per end snapshot, before sorting, level filters and pagination.
-    if not query:
-        end_day = game_date(date_to)
-        batches = (date_to,) + tuple(
-            dt for dt in dates if 1 <= (end_day - game_date(dt)).days <= 7
-        )
-        active_ids = _active_players(batches)
+    active_ids = _ranking_ids(date_to, dates)
 
     if mode not in {"growth", "best"}:
         current_query = PlayerSnapshot.query.filter_by(batch_at=date_to)
@@ -834,8 +786,7 @@ def api_players():
             current_query = current_query.filter(
                 PlayerSnapshot.nickname.ilike(f"%{query}%")
             )
-        else:
-            current_query = current_query.filter(PlayerSnapshot.player_id.in_(active_ids))
+        current_query = current_query.filter(PlayerSnapshot.player_id.in_(active_ids))
         if level:
             current_query = current_query.filter(PlayerSnapshot.level == level)
         sort_column = getattr(PlayerSnapshot, field_name)
@@ -962,8 +913,7 @@ def api_players():
     statement = statement.filter(current.batch_at == date_to)
     if query:
         statement = statement.filter(current.nickname.ilike(f"%{query}%"))
-    else:
-        statement = statement.filter(current.player_id.in_(active_ids))
+    statement = statement.filter(current.player_id.in_(active_ids))
     if level:
         statement = statement.filter(current.level == level)
     if mode in {"growth", "best"}:
@@ -1040,7 +990,8 @@ def api_level_groups():
         return jsonify(ready=False, levels=[])
 
     date_to = parse_date_for_api(request.args.get("to"), dates[0])
-    previous_date = dates[1] if len(dates) > 1 else None
+    active_ids = _ranking_ids(date_to, dates)
+    previous_date = next((dt for dt in dates if game_date(dt) < game_date(date_to)), None)
     query = request.args.get("q", "").strip().lower()
 
     current_rows = db.session.query(
@@ -1048,7 +999,7 @@ def api_level_groups():
         PlayerSnapshot.nickname,
         PlayerSnapshot.level,
         PlayerSnapshot.power,
-    ).filter(PlayerSnapshot.batch_at == date_to).all()
+    ).filter(PlayerSnapshot.batch_at == date_to, PlayerSnapshot.player_id.in_(active_ids)).all()
 
     previous_rows = []
     if previous_date:
@@ -1056,7 +1007,7 @@ def api_level_groups():
             PlayerSnapshot.player_id,
             PlayerSnapshot.nickname,
             PlayerSnapshot.level,
-        ).filter(PlayerSnapshot.batch_at == previous_date).all()
+        ).filter(PlayerSnapshot.batch_at == previous_date, PlayerSnapshot.player_id.in_(active_ids)).all()
 
     current_by_id = {row.player_id: row for row in current_rows}
     previous_by_id = {row.player_id: row for row in previous_rows}
@@ -1126,6 +1077,7 @@ def api_level_players():
 
     rows = PlayerSnapshot.query.filter(
         PlayerSnapshot.batch_at == date_to,
+        PlayerSnapshot.player_id.in_(_ranking_ids(date_to, dates)),
         PlayerSnapshot.level == level,
     )
     if query:
@@ -1204,7 +1156,7 @@ def _ensure_daily_top_cache_table():
 
 
 def _daily_top_load(kind, report_date):
-    kind = f"msk_{kind}"
+    kind = f"active_{kind}"
     try:
         row = DailyTopCache.query.filter_by(kind=kind, report_date=report_date).first()
         if not row:
@@ -1216,7 +1168,7 @@ def _daily_top_load(kind, report_date):
 
 
 def _daily_top_save(kind, report_date, payload):
-    kind = f"msk_{kind}"
+    kind = f"active_{kind}"
     _ensure_daily_top_cache_table()
     now = datetime.now(timezone.utc)
     row = DailyTopCache.query.filter_by(kind=kind, report_date=report_date).first()
@@ -1448,8 +1400,9 @@ def api_life():
     else:
         previous = dates[1]
 
-    current_rows = PlayerSnapshot.query.filter_by(batch_at=latest).all()
-    before = {p.player_id: p for p in PlayerSnapshot.query.filter_by(batch_at=previous).all()}
+    active_ids = _ranking_ids(latest)
+    current_rows = PlayerSnapshot.query.filter_by(batch_at=latest).filter(PlayerSnapshot.player_id.in_(active_ids)).all()
+    before = {p.player_id: p for p in PlayerSnapshot.query.filter_by(batch_at=previous).filter(PlayerSnapshot.player_id.in_(active_ids)).all()}
     events, heroes = [], []
 
     for p in current_rows:
@@ -1555,7 +1508,7 @@ def _build_delta_tops(before_at, current_at):
                 previous.batch_at == before_at,
             ),
         )
-        .filter(current.batch_at == current_at)
+        .filter(current.batch_at == current_at, current.player_id.in_(_ranking_ids(current_at)))
         .all()
     )
 
@@ -1654,8 +1607,9 @@ def api_life_summary():
     same_day = [d for d in dates if game_date(d) == game_date(latest)]
     day_start = same_day[-1] if len(same_day) > 1 else dates[1]
 
-    current = PlayerSnapshot.query.filter_by(batch_at=latest).all()
-    old_rows = PlayerSnapshot.query.filter_by(batch_at=day_start).all()
+    active_ids = _ranking_ids(latest)
+    current = PlayerSnapshot.query.filter_by(batch_at=latest).filter(PlayerSnapshot.player_id.in_(active_ids)).all()
+    old_rows = PlayerSnapshot.query.filter_by(batch_at=day_start).filter(PlayerSnapshot.player_id.in_(active_ids)).all()
     old = {p.player_id: p for p in old_rows}
 
     levels = brotherhood_changes = clan_changes = 0
@@ -1993,6 +1947,7 @@ def api_organizations():
             return fallback
 
     date_to = parse_date(request.args.get("to"), dates[0])
+    active_ids = _ranking_ids(date_to, dates)
     date_to_index = dates.index(date_to)
     date_from = dates[min(date_to_index + 1, len(dates) - 1)]
     group_column = (
@@ -2014,7 +1969,7 @@ def api_organizations():
             group_column.label("group_name"),
             PlayerSnapshot.batch_at,
         )
-        .filter(PlayerSnapshot.batch_at.in_([date_from, date_to]))
+        .filter(PlayerSnapshot.batch_at.in_([date_from, date_to]), PlayerSnapshot.player_id.in_(active_ids))
         .all()
     )
 
@@ -2089,7 +2044,7 @@ def api_organizations():
                     PlayerSnapshot.clan,
                     PlayerSnapshot.batch_at,
                 )
-                .filter(PlayerSnapshot.batch_at.in_([weekly_from, date_to]))
+                .filter(PlayerSnapshot.batch_at.in_([weekly_from, date_to]), PlayerSnapshot.player_id.in_(active_ids))
                 .all()
             )
             weekly_old = {}
@@ -2264,6 +2219,27 @@ def api_debug_wekings_player(player_id):
     except Exception as exc:
         app.logger.exception("WEKINGS debug player failed: %r", exc)
         return jsonify(error=str(exc)), 500
+
+
+@app.get("/api/player/by-name")
+def api_player_by_name():
+    """Exact profile lookup is independent of weekly ranking eligibility."""
+    name = request.args.get("nickname", "").strip()
+    if not name or len(name) > 160:
+        return jsonify(error="Введите ник игрока"), 400
+    match = Player.query.filter_by(nickname=name).order_by(Player.id).first()
+    if match is None:
+        if db.engine.dialect.name == "sqlite":
+            # SQLite lower() only handles ASCII, including on Cyrillic names.
+            match = next((row for row in db.session.query(Player.id, Player.nickname)
+                          .order_by(Player.id) if row.nickname.casefold() == name.casefold()), None)
+        else:
+            match = Player.query.filter(
+                db.func.lower(Player.nickname) == db.func.lower(name)
+            ).order_by(Player.id).first()
+    if match is None:
+        return jsonify(error="Игрок не найден"), 404
+    return api_player_detail(match.id)
 
 
 @app.get("/api/player/<int:player_id>")

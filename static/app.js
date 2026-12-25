@@ -113,6 +113,10 @@ async function loadPlayerDetail(playerId, scroll = true) {
     if (!r.ok) throw new Error("Игрок не найден");
     return r.json();
   });
+  showPlayerDetail(player);
+}
+
+function showPlayerDetail(player) {
   state.playerDetail = player;
   $("detailName").textContent = player.nickname;
   $("detailMeta").innerHTML = [
@@ -342,7 +346,7 @@ async function loadOrganizations() {
   state.pages = Math.max(1, data.pages || 1);
   const title = type === "clan" ? "Рейтинг кланов" : "Рейтинг братств";
   $("tableTitle").textContent = title;
-  $("tableTitle").nextElementSibling.textContent = "Данные напрямую из профилей Wekings";
+  $("tableTitle").nextElementSibling.textContent = "Учитываются только игроки из топ-1 000 по активности за 7 дней";
   $("resultCount").textContent = `${fmt(data.total)} ${type === "clan" ? "кланов" : "братств"}`;
   $("rankingTable").className = "organization-table";
   $("tableHead").innerHTML = `<tr><th>№</th><th>${type === "clan" ? "Клан" : "Братство"}</th><th>Игроков</th><th>Сумма статов</th><th>Изменение</th></tr>`;
@@ -701,7 +705,7 @@ async function loadLevelPlayers(level, target, toDate) {
 
 async function loadLevelGroups() {
   $("tableTitle").textContent = "Едина по уровням";
-  $("tableTitle").nextElementSibling.textContent = "Данные напрямую из профилей Wekings";
+  $("tableTitle").nextElementSibling.textContent = "Учитываются только игроки из топ-1 000 по активности за 7 дней";
   $("resultCount").textContent = "";
   $("rankingTable").className = "levels-table";
   $("tableHead").innerHTML = '<tr><th>Уровень</th><th>Игроков</th><th>Сила</th><th>Статус</th></tr>';
@@ -783,7 +787,7 @@ async function loadPlayers() {
   state.pages = Math.max(1, data.pages);
   $("resultCount").textContent = `${fmt(data.total)} игроков`;
   $("tableTitle").nextElementSibling.textContent = params.has("q")
-    ? "Поиск среди всех игроков"
+    ? "Совпадения в топ-1 000 · для профиля введите полный ник"
     : "До 1 000 активных за 7 дней к дате отчёта · бои, слава, серебро и прокачка";
   const statsMode = state.mode === "stats";
   const prefix = state.mode === "general" ? "Рейтинг" : state.mode === "growth" ? "Прирост" : state.mode === "best" ? "Лучшие приросты" : "Едина по уровням";
@@ -811,18 +815,30 @@ async function loadPlayers() {
       <td class="${gain > 0 ? "gain" : "muted"}" data-label="Прирост">${gain > 0 ? `+${fmt(gain)}` : "—"}</td>
     </tr>`;
   }).join("") : `<tr><td colspan="7" class="loading">${data.dates?.length < 2 && state.mode !== "general" ? "Прирост появится после второго снимка статистики" : "Игроки не найдены"}</td></tr>`;
-  const query = $("query").value.trim();
-  const exactPlayer = query
-    ? data.players.find(player => player.nickname.toLocaleLowerCase("ru-RU") === query.toLocaleLowerCase("ru-RU"))
-    : null;
-  const searchedPlayer = exactPlayer || (query && data.players.length === 1 ? data.players[0] : null);
-  if (searchedPlayer) {
-    loadPlayerDetail(searchedPlayer.id, false).catch(hidePlayerDetail);
-  } else {
-    hidePlayerDetail();
-  }
 }
 
+let searchVersion = 0;
+async function findPlayer() {
+  const version = ++searchVersion;
+  const nickname = $("query").value.trim();
+  state.page = 1;
+  if (nickname) {
+    try {
+      const response = await fetch("/api/player/by-name?" + new URLSearchParams({nickname}), {cache: "no-store"});
+      if (response.ok) {
+        const player = await response.json();
+        if (version !== searchVersion || nickname !== $("query").value.trim()) return;
+        showPlayerDetail(player);
+        return;
+      }
+      if (response.status !== 404) throw new Error();
+    } catch {
+      if (version === searchVersion) $("resultCount").textContent = "Не удалось загрузить профиль";
+      return;
+    }
+  }
+  if (version === searchVersion) loadPlayers();
+}
 
 const lifeState = { period: "now", loaded: false };
 function lifeDateText(value) {
@@ -1018,8 +1034,9 @@ document.querySelectorAll(".modes button[data-mode]").forEach(button => {
     loadPlayers();
   };
 });
-$("find").onclick = () => { state.page = 1; loadPlayers(); };
-$("query").onkeydown = (e) => { if (e.key === "Enter") { state.page = 1; loadPlayers(); } };
+$("find").onclick = findPlayer;
+$("query").oninput = () => { searchVersion++; };
+$("query").onkeydown = (e) => { if (e.key === "Enter") { e.preventDefault(); findPlayer(); } };
 $("sort").onchange = () => { state.page = 1; loadPlayers(); };
 $("level").onchange = () => { state.page = 1; loadPlayers(); };
 $("dateFrom").onchange = () => { state.page = 1; loadPlayers(); };
