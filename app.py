@@ -778,7 +778,18 @@ def api_players():
             dates[1] if len(dates) > 1 else dates[0],
         )
 
-    active_ids = _ranking_ids(date_to, dates)
+    if mode == "general" and metric == "power":
+        # Rank all measured players within the selected level before pagination.
+        strongest = db.session.query(PlayerSnapshot.player_id).filter(
+            PlayerSnapshot.batch_at == date_to, PlayerSnapshot.power.isnot(None)
+        )
+        if level:
+            strongest = strongest.filter(PlayerSnapshot.level == level)
+        ranking_ids = [row.player_id for row in strongest.order_by(
+            PlayerSnapshot.power.desc(), PlayerSnapshot.player_id
+        ).limit(1000)]
+    else:
+        ranking_ids = _ranking_ids(date_to, dates)
 
     if mode not in {"growth", "best"}:
         current_query = PlayerSnapshot.query.filter_by(batch_at=date_to)
@@ -786,7 +797,7 @@ def api_players():
             current_query = current_query.filter(
                 PlayerSnapshot.nickname.ilike(f"%{query}%")
             )
-        current_query = current_query.filter(PlayerSnapshot.player_id.in_(active_ids))
+        current_query = current_query.filter(PlayerSnapshot.player_id.in_(ranking_ids))
         if level:
             current_query = current_query.filter(PlayerSnapshot.level == level)
         sort_column = getattr(PlayerSnapshot, field_name)
@@ -794,7 +805,7 @@ def api_players():
             offset = (page - 1) * per_page
             items = (current_query.order_by(sort_column.desc().nullslast(), PlayerSnapshot.player_id)
                      .offset(offset).limit(per_page).all())
-            total = len(active_ids)
+            total = len(ranking_ids)
             pages = max(1, (total + per_page - 1) // per_page)
             result_page = page
         else:
@@ -913,7 +924,7 @@ def api_players():
     statement = statement.filter(current.batch_at == date_to)
     if query:
         statement = statement.filter(current.nickname.ilike(f"%{query}%"))
-    statement = statement.filter(current.player_id.in_(active_ids))
+    statement = statement.filter(current.player_id.in_(ranking_ids))
     if level:
         statement = statement.filter(current.level == level)
     if mode in {"growth", "best"}:

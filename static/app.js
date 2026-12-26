@@ -868,6 +868,8 @@ async function loadPlayers() {
   $("resultCount").textContent = `${fmt(data.total)} игроков`;
   $("tableTitle").nextElementSibling.textContent = params.has("q")
     ? "Совпадения в топ-1 000 · для профиля введите полный ник"
+    : state.mode === "general" && sort === "power"
+    ? "До 1 000 сильнейших на дату отчёта · без учёта активности"
     : "До 1 000 активных за 7 дней к дате отчёта · бои, слава, серебро и прокачка";
   const statsMode = state.mode === "stats";
   const prefix = state.mode === "general" ? "Рейтинг" : state.mode === "growth" ? "Прирост" : state.mode === "best" ? "Лучшие приросты" : "Едина по уровням";
