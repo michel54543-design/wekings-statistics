@@ -990,7 +990,6 @@ def api_level_groups():
         return jsonify(ready=False, levels=[])
 
     date_to = parse_date_for_api(request.args.get("to"), dates[0])
-    active_ids = _ranking_ids(date_to, dates)
     previous_date = next((dt for dt in dates if game_date(dt) < game_date(date_to)), None)
     query = request.args.get("q", "").strip().lower()
 
@@ -999,7 +998,7 @@ def api_level_groups():
         PlayerSnapshot.nickname,
         PlayerSnapshot.level,
         PlayerSnapshot.power,
-    ).filter(PlayerSnapshot.batch_at == date_to, PlayerSnapshot.player_id.in_(active_ids)).all()
+    ).filter(PlayerSnapshot.batch_at == date_to).all()
 
     previous_rows = []
     if previous_date:
@@ -1007,7 +1006,7 @@ def api_level_groups():
             PlayerSnapshot.player_id,
             PlayerSnapshot.nickname,
             PlayerSnapshot.level,
-        ).filter(PlayerSnapshot.batch_at == previous_date, PlayerSnapshot.player_id.in_(active_ids)).all()
+        ).filter(PlayerSnapshot.batch_at == previous_date).all()
 
     current_by_id = {row.player_id: row for row in current_rows}
     previous_by_id = {row.player_id: row for row in previous_rows}
@@ -1077,7 +1076,6 @@ def api_level_players():
 
     rows = PlayerSnapshot.query.filter(
         PlayerSnapshot.batch_at == date_to,
-        PlayerSnapshot.player_id.in_(_ranking_ids(date_to, dates)),
         PlayerSnapshot.level == level,
     )
     if query:

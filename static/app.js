@@ -785,7 +785,7 @@ async function loadLevelPlayers(level, target, toDate) {
 
 async function loadLevelGroups() {
   $("tableTitle").textContent = "Едина по уровням";
-  $("tableTitle").nextElementSibling.textContent = "Учитываются только игроки из топ-1 000 по активности за 7 дней";
+  $("tableTitle").nextElementSibling.textContent = "Все игроки на дату отчёта · внутри уровня по убыванию силы";
   $("resultCount").textContent = "";
   $("rankingTable").className = "levels-table";
   $("tableHead").innerHTML = '<tr><th>Уровень</th><th>Игроков</th><th>Сила</th><th>Статус</th></tr>';
